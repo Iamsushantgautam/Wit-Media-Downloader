@@ -1,0 +1,97 @@
+/* Video Downloader Plus - Semantic Design Tokens */
+
+:root {
+  /* Typography Tokens */
+  --font-family-primary: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 18px;
+  --font-size-2xl: 20px;
+  --font-size-3xl: 24px;
+  --font-size-4xl: 36px;
+  
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-base: 24px;
+
+  /* Color Palette Tokens */
+  --color-text-primary: #0a0a0a;
+  --color-text-secondary: #737373;
+  --color-text-on-dark: #ffffff;
+  --color-text-on-brand: #ffffff;
+
+  --color-surface-base: #000000;
+  --color-surface-muted: #ffffff;
+  --color-surface-raised: #f5f5f5;
+  --color-surface-strong: #3867ff;
+  --color-surface-accent: #eff6ff;
+
+  --color-border-default: #ededed;
+  --color-border-muted: #e5e5e5;
+  --color-border-strong: #dbeafe;
+  --color-border-brand: #3867ff;
+
+  /* Status Colors */
+  --color-status-success: #16a34a;
+  --color-status-success-bg: #f0fdf4;
+  --color-status-success-border: #bbf7d0;
+  --color-status-warning: #d97706;
+  --color-status-warning-bg: #fffbeb;
+  --color-status-error: #dc2626;
+  --color-status-error-bg: #fef2f2;
+  --color-status-error-border: #fecaca;
+
+  /* Spacing Tokens */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 8.64px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 12.96px;
+  --space-8: 16px;
+  --space-10: 20px;
+  --space-12: 24px;
+  --space-16: 32px;
+  --space-20: 40px;
+  --space-24: 48px;
+  --space-32: 64px;
+
+  /* Radius Tokens */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 9999px;
+
+  /* Strict User Requirement: NO Shadows & NO Hover Effects */
+  --shadow-none: none;
+  --shadow-focus: 0 0 0 2px #ffffff, 0 0 0 4px var(--color-surface-strong);
+
+  /* Motion Tokens */
+  --motion-duration-instant: 150ms;
+  --motion-duration-fast: 300ms;
+  --motion-duration-normal: 500ms;
+}
+
+/* Global Reset for Shadow & Hover Visual Effects per explicit user instruction */
+*, *::before, *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Disable Hover Animations/Transforms/Elevations */
+*:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
