@@ -129,17 +129,22 @@ To use the **Background Remover**, you need a free API key:
 
 ---
 
-## 🔧 Key Improvements
+## 🔧 Key Features & Recent Updates
 
-### Recent Updates:
-- ✅ Individual download buttons on every media card
-- ✅ Website URL scraping - extract media from any site
-- ✅ Pinterest & Dailymotion video detection
-- ✅ Blob URL filtering (no more broken chrome-extension:// URLs)
-- ✅ Duplicate media removal
-- ✅ MP4-only filtering for videos
-- ✅ Enhanced file extension detection
-- ✅ Improved error handling with user-friendly messages
+- ✅ **1-Click ZIP Archive Bulk Downloader**: Package all selected images and videos into a single compressed `.zip` file using `JSZip`.
+- ✅ **Built-in Image Format Converter**: Instant client-side format conversion from `.webp` / `.svg` to standard `.png` or `.jpg` via HTML5 Canvas.
+- ✅ **Mobile Transfer QR Code Generator**: Generate scannable QR codes for any detected image or video URL for instant mobile viewing and downloading.
+- ✅ **MP4 to Audio Extractor**: Extract audio tracks from MP4 video streams directly inside the extension popup using Web Audio API.
+- ✅ **Dark Mode Theme Toggle**: Seamless theme toggle between crisp Light mode and dark slate OLED mode.
+- ✅ **M3U8 HLS to MP4 Converter**: Automatically parses `.m3u8` playlists, fetches `.ts` / fMP4 video stream chunks, decrypts AES-128 streams, and stitches them into downloadable `.mp4` video files.
+- ✅ **Original Video Title Naming**: Automatically saves downloaded videos using clean human-readable original page/video titles instead of random UUID numbers.
+- ✅ **Interactive Button Animations**: Spinning loading indicator animations and green checkmark `✓` success feedback on download and audio buttons.
+- ✅ **BG Remover Navigation**: Quick `← Back to Media` navigation button to switch back to scanned media grid easily.
+- ✅ **1-Click Copy URL**: Instant URL copying with small copy buttons, clickable text, and Lightbox support (`clipboardWrite` API).
+- ✅ **Individual Download Buttons**: Quick single-click download button on every media thumbnail card.
+- ✅ **Website URL Scraping**: Extract media from any site URL using manual preview input.
+- ✅ **Pinterest & Dailymotion Video Detection**: High-definition video link extraction (up to 720p/1080p).
+- ✅ **Duplicate Media Removal**: Automatic deduplication across images and videos.
 
 ---
 

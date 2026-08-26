@@ -27,7 +27,108 @@ document.addEventListener('DOMContentLoaded', () => {
     const lbWrapper = document.getElementById("lb-media-wrapper");
     const lbCounter = document.getElementById("lb-counter");
     const lbDownload = document.getElementById("lb-download");
+    const lbCopy = document.getElementById("lb-copy");
+    const lbQr = document.getElementById("lb-qr");
     let currentLbIndex = -1;
+
+    // Theme Switcher
+    const btnThemeToggle = document.getElementById('btn-theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+
+    function applyTheme(isDark) {
+        if (isDark) {
+            document.body.classList.add('dark-mode');
+            if (themeIcon) {
+                themeIcon.innerHTML = `<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>`;
+            }
+        } else {
+            document.body.classList.remove('dark-mode');
+            if (themeIcon) {
+                themeIcon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+            }
+        }
+    }
+
+    if (chrome.storage && chrome.storage.local) {
+        chrome.storage.local.get(['theme'], (res) => {
+            if (res && res.theme === 'dark') applyTheme(true);
+        });
+    }
+
+    if (btnThemeToggle) {
+        btnThemeToggle.onclick = () => {
+            const isDark = document.body.classList.toggle('dark-mode');
+            applyTheme(isDark);
+            if (chrome.storage && chrome.storage.local) {
+                chrome.storage.local.set({ theme: isDark ? 'dark' : 'light' });
+            }
+        };
+    }
+
+    // QR Code Modal
+    const qrModal = document.getElementById('qr-modal');
+    const qrClose = document.getElementById('qr-close');
+    const qrContainer = document.getElementById('qr-code-container');
+    const qrUrlText = document.getElementById('qr-url-text');
+
+    function showQrModal(url) {
+        if (!qrModal || !qrContainer) return;
+        qrModal.classList.remove('hidden');
+        qrContainer.innerHTML = "";
+        if (qrUrlText) qrUrlText.textContent = url;
+
+        if (typeof QRCode !== 'undefined') {
+            new QRCode(qrContainer, {
+                text: url,
+                width: 190,
+                height: 190,
+                colorDark: "#000000",
+                colorLight: "#ffffff"
+            });
+        }
+    }
+
+    if (qrClose) {
+        qrClose.onclick = () => {
+            if (qrModal) qrModal.classList.add('hidden');
+        };
+    }
+
+    if (lbQr) {
+        lbQr.onclick = (e) => {
+            e.preventDefault();
+            if (currentLbIndex >= 0 && currentLbIndex < filteredMedia.length) {
+                const item = filteredMedia[currentLbIndex];
+                if (item && item.src) {
+                    showQrModal(item.src);
+                }
+            }
+        };
+    }
+
+    if (lbCopy) {
+        lbCopy.onclick = (e) => {
+            e.preventDefault();
+            if (currentLbIndex >= 0 && currentLbIndex < filteredMedia.length) {
+                const item = filteredMedia[currentLbIndex];
+                if (item && item.src) {
+                    copyToClipboard(item.src, () => {
+                        const origText = lbCopy.textContent;
+                        lbCopy.textContent = "✓ Copied!";
+                        lbCopy.style.background = "#10b981";
+                        lbCopy.style.color = "#ffffff";
+                        lbCopy.style.borderColor = "#10b981";
+                        setTimeout(() => {
+                            lbCopy.textContent = origText;
+                            lbCopy.style.background = "";
+                            lbCopy.style.color = "";
+                            lbCopy.style.borderColor = "";
+                        }, 1500);
+                    });
+                }
+            }
+        };
+    }
 
     // Filters
     const filterSize = document.getElementById("filter-size");
@@ -126,6 +227,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // Store current website info
     let currentWebsiteUrl = '';
     let currentWebsiteName = '';
+    let currentPageTitle = '';
+
+    function cleanPageTitle(rawTitle) {
+        if (!rawTitle) return '';
+        return rawTitle
+            .replace(/\s*[\-\|•·]\s*(YouTube|Pinterest|Dailymotion|Vimeo|TikTok|Instagram|Facebook|Twitter|X|Reddit|Twitch).*$/i, '')
+            .replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
+            .replace(/[<>:"/\\|?*]/g, '_')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
 
     // Initialize
     (async () => {
@@ -148,6 +260,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Store website info
         currentWebsiteUrl = tab.url;
+        if (tab.title) {
+            currentPageTitle = cleanPageTitle(tab.title);
+        }
         try {
             const url = new URL(tab.url);
             currentWebsiteName = url.hostname.replace('www.', '');
@@ -180,17 +295,75 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log("Response received:", response);
 
             if (response) {
+                if (response.pageTitle) {
+                    currentPageTitle = cleanPageTitle(response.pageTitle);
+                }
                 loadMedia(response);
-            } else {
-                console.error("Received null/undefined response");
-                // Don't show error immediately, just log it. Manual input might still work.
+            }
 
+            // Auto-detect Dailymotion video URLs
+            if (tab.url && tab.url.includes('dailymotion.com/video/')) {
+                const dMatch = tab.url.match(/\/video\/([a-zA-Z0-9]+)/);
+                if (dMatch && dMatch[1]) {
+                    fetchDailymotionMetadata(dMatch[1]);
+                }
             }
         } catch (err) {
             console.error("Error getting media:", err);
-
+            // Fallback for Dailymotion page URLs
+            if (tab.url && tab.url.includes('dailymotion.com/video/')) {
+                const dMatch = tab.url.match(/\/video\/([a-zA-Z0-9]+)/);
+                if (dMatch && dMatch[1]) {
+                    fetchDailymotionMetadata(dMatch[1]);
+                }
+            }
         }
     })();
+
+    // Auto Dailymotion metadata fetcher
+    async function fetchDailymotionMetadata(videoId) {
+        try {
+            const res = await fetch(`https://www.dailymotion.com/player/metadata/video/${videoId}`);
+            const data = await res.json();
+            if (data && data.qualities) {
+                const q = data.qualities;
+                const order = ['1080', '720', '480', '360', 'auto'];
+                let foundUrl = null;
+                let label = 'HD';
+
+                for (const key of order) {
+                    if (q[key] && q[key].length > 0) {
+                        const item = q[key][0];
+                        foundUrl = (typeof item === 'object' && item !== null) ? item.url : item;
+                        if (foundUrl) {
+                            label = key === 'auto' ? 'HD' : key + 'p HD';
+                            break;
+                        }
+                    }
+                }
+
+                if (foundUrl) {
+                    const cleanUrl = foundUrl.startsWith('//') ? 'https:' + foundUrl : foundUrl;
+                    const dmItem = {
+                        id: Date.now(),
+                        src: cleanUrl,
+                        type: 'video',
+                        width: 0,
+                        height: 0,
+                        manual: true,
+                        quality: label
+                    };
+                    const exists = allMedia.some(m => m.src === cleanUrl);
+                    if (!exists) {
+                        allMedia.unshift(dmItem);
+                        applyFilters();
+                    }
+                }
+            }
+        } catch (e) {
+            console.warn("Auto Dailymotion metadata fetch error:", e);
+        }
+    }
 
     // Helper: Get File Size
     async function getFileSize(url) {
@@ -301,11 +474,11 @@ document.addEventListener('DOMContentLoaded', () => {
                                         const anyItem = q[label][0];
                                         if (typeof anyItem === 'object' && anyItem !== null && anyItem.url) {
                                             foundUrl = anyItem.url;
-                                            detectedQuality = (label === 'auto' ? 'Stream' : label + 'p (m3u8)');
+                                            detectedQuality = (label === 'auto' ? 'HD' : label + 'p HD');
                                             break;
                                         } else if (typeof anyItem === 'string') {
                                             foundUrl = anyItem;
-                                            detectedQuality = (label === 'auto' ? 'Stream' : label + 'p (m3u8)');
+                                            detectedQuality = (label === 'auto' ? 'HD' : label + 'p HD');
                                             break;
                                         }
                                     }
@@ -665,7 +838,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     const badgesDiv = document.createElement("div");
                     badgesDiv.className = "card-badges";
 
-                    const ext = getExtension(item.src).toUpperCase() || (item.type || "").toUpperCase();
+                    let ext = getExtension(item.src).toUpperCase() || (item.type || "").toUpperCase();
+                    if (item.type === 'video' || ext === 'M3U8' || ext === 'TS' || ext === 'WEBM' || ext === 'MOV' || ext === 'VIDEO') {
+                        ext = 'MP4';
+                    }
+
                     const extBadge = document.createElement("span");
                     extBadge.className = "badge";
                     extBadge.textContent = ext;
@@ -673,28 +850,91 @@ document.addEventListener('DOMContentLoaded', () => {
                     const dimBadge = document.createElement("span");
                     dimBadge.className = "badge";
                     if (item.manual) {
-                        dimBadge.textContent = item.quality || 'Auto';
+                        let q = item.quality || 'HD';
+                        q = q.replace(/\s*\(m3u8\)/gi, '').replace(/Stream/gi, 'HD');
+                        dimBadge.textContent = q;
                     } else {
-                        dimBadge.textContent = `${item.width || '?'}x${item.height || '?'}`;
+                        const dimStr = (item.width && item.height) ? `${item.width}x${item.height}` : 'HD';
+                        dimBadge.textContent = dimStr;
                     }
 
                     badgesDiv.appendChild(extBadge);
                     badgesDiv.appendChild(dimBadge);
 
                     // Create card info
+                    // Create card info with URL text & small copy button
                     const cardInfo = document.createElement("div");
                     cardInfo.className = "card-info";
 
-                    const urlDiv = document.createElement("div");
+                    const urlRow = document.createElement("div");
+                    urlRow.className = "card-url-row";
+
+                    const urlDiv = document.createElement("span");
                     urlDiv.className = "card-url";
-                    urlDiv.title = item.src || "";
-                    urlDiv.textContent = item.src ? item.src.substring(0, 50) : "No URL";
+                    urlDiv.title = "Click to copy URL:\n" + (item.src || "");
+                    urlDiv.textContent = item.src ? item.src.substring(0, 45) : "No URL";
 
-                    cardInfo.appendChild(urlDiv);
+                    const smallCopyBtn = document.createElement("button");
+                    smallCopyBtn.className = "btn-copy-url-small";
+                    smallCopyBtn.title = "Copy URL";
+                    smallCopyBtn.type = "button";
+                    const smallCopySvg = `
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                    `;
+                    const smallCheckSvg = `
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    `;
+                    smallCopyBtn.innerHTML = smallCopySvg;
 
-                    // Create download button
+                    const handleCopyAction = (e) => {
+                        if (e) e.stopPropagation();
+                        copyToClipboard(item.src, () => {
+                            smallCopyBtn.innerHTML = smallCheckSvg;
+                            smallCopyBtn.classList.add("copied");
+                            smallCopyBtn.title = "Copied!";
+
+                            const origText = urlDiv.textContent;
+                            urlDiv.textContent = "✓ Copied!";
+                            urlDiv.style.color = "#10b981";
+
+                            setTimeout(() => {
+                                smallCopyBtn.innerHTML = smallCopySvg;
+                                smallCopyBtn.classList.remove("copied");
+                                smallCopyBtn.title = "Copy URL";
+                                urlDiv.textContent = origText;
+                                urlDiv.style.color = "";
+                            }, 1500);
+                        });
+                    };
+
+                    urlDiv.onclick = handleCopyAction;
+                    smallCopyBtn.onclick = handleCopyAction;
+
+                    const smallQrBtn = document.createElement("button");
+                    smallQrBtn.className = "btn-copy-url-small";
+                    smallQrBtn.title = "📱 Scan QR Code on Mobile Phone";
+                    smallQrBtn.type = "button";
+                    smallQrBtn.style.marginRight = "4px";
+                    smallQrBtn.innerHTML = `📱`;
+                    smallQrBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        showQrModal(item.src);
+                    };
+
+                    urlRow.appendChild(urlDiv);
+                    urlRow.appendChild(smallQrBtn);
+                    urlRow.appendChild(smallCopyBtn);
+                    cardInfo.appendChild(urlRow);
+
+                    // Overlay Download button
                     const downloadBtn = document.createElement("div");
                     downloadBtn.className = "btn-download-item";
+                    downloadBtn.title = "Download this item";
                     downloadBtn.innerHTML = `
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -702,19 +942,140 @@ document.addEventListener('DOMContentLoaded', () => {
                             <line x1="12" y1="15" x2="12" y2="3"></line>
                         </svg>
                     `;
-                    downloadBtn.title = "Download this item";
-                    downloadBtn.onclick = (e) => {
-                        e.stopPropagation(); // Prevent light box or selection
-                        chrome.downloads.download({
-                            url: item.src,
-                            saveAs: false // Auto download
-                        });
+                    downloadBtn.onclick = async (e) => {
+                        e.stopPropagation();
+                        if (downloadBtn.classList.contains('loading')) return;
+
+                        // Show Loading Spinner Animation
+                        downloadBtn.classList.add('loading');
+                        downloadBtn.title = "Downloading...";
+                        downloadBtn.innerHTML = `
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
+                                <path d="M12 3a9 9 0 0 1 9 9"></path>
+                            </svg>
+                        `;
+
+                        let downloadUrl = item.src;
+                        let targetExt = getExtension(item.src) || (item.type === 'video' ? 'mp4' : 'jpg');
+
+                        try {
+                            if (item.src.includes('.m3u8')) {
+                                downloadBtn.title = "Converting M3U8...";
+                                downloadUrl = await convertM3u8ToMp4(item.src, (status) => {
+                                    downloadBtn.title = status;
+                                });
+                                targetExt = 'mp4';
+                            }
+
+                            const filename = generateCustomFilename(item, index, targetExt);
+                            await chrome.downloads.download({
+                                url: downloadUrl,
+                                filename: filename,
+                                saveAs: false
+                            });
+
+                            // Show Success Checkmark
+                            downloadBtn.classList.remove('loading');
+                            downloadBtn.classList.add('success');
+                            downloadBtn.title = "Downloaded!";
+                            downloadBtn.innerHTML = `
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            `;
+
+                            setTimeout(() => {
+                                downloadBtn.classList.remove('success');
+                                downloadBtn.title = "Download this item";
+                                downloadBtn.innerHTML = `
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                `;
+                            }, 2000);
+
+                        } catch (err) {
+                            console.error("Download error:", err);
+                            alert("Download Failed: " + err.message);
+                            downloadBtn.classList.remove('loading');
+                            downloadBtn.title = "Download failed";
+                            downloadBtn.innerHTML = `
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                            `;
+                        }
                     };
+
+                    // Overlay Audio extraction button for video items
+                    if (item.type === 'video') {
+                        const audioBtn = document.createElement("div");
+                        audioBtn.className = "btn-audio-item";
+                        audioBtn.title = "Extract Audio (MP3/WAV)";
+                        audioBtn.innerHTML = `
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                        `;
+                        audioBtn.onclick = async (e) => {
+                            e.stopPropagation();
+                            if (audioBtn.classList.contains('loading')) return;
+
+                            audioBtn.classList.add('loading');
+                            audioBtn.innerHTML = `
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
+                                    <path d="M12 3a9 9 0 0 1 9 9"></path>
+                                </svg>
+                            `;
+
+                            try {
+                                await extractAudioFromVideo(item.src);
+                                audioBtn.classList.remove('loading');
+                                audioBtn.classList.add('success');
+                                audioBtn.title = "Audio Extracted!";
+                                audioBtn.innerHTML = `
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                `;
+
+                                setTimeout(() => {
+                                    audioBtn.classList.remove('success');
+                                    audioBtn.title = "Extract Audio (MP3/WAV)";
+                                    audioBtn.innerHTML = `
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M9 18V5l12-2v13"></path>
+                                            <circle cx="6" cy="18" r="3"></circle>
+                                            <circle cx="18" cy="16" r="3"></circle>
+                                        </svg>
+                                    `;
+                                }, 2000);
+                            } catch (err) {
+                                audioBtn.classList.remove('loading');
+                                audioBtn.innerHTML = `
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M9 18V5l12-2v13"></path>
+                                        <circle cx="6" cy="18" r="3"></circle>
+                                        <circle cx="18" cy="16" r="3"></circle>
+                                    </svg>
+                                `;
+                            }
+                        };
+                        imageWrap.appendChild(audioBtn);
+                    }
 
                     // Assemble card
                     imageWrap.appendChild(mediaEl);
                     imageWrap.appendChild(badgesDiv);
-                    imageWrap.appendChild(downloadBtn); // Add download button to image wrap
+                    imageWrap.appendChild(downloadBtn);
 
                     card.appendChild(checkbox);
                     card.appendChild(imageWrap);
@@ -770,6 +1131,11 @@ document.addEventListener('DOMContentLoaded', () => {
         updateStats();
     }
 
+    const btnDownloadZip = document.getElementById('download-zip');
+    if (btnDownloadZip) {
+        btnDownloadZip.onclick = downloadSelectedZip;
+    }
+
     function updateStats() {
         if (countEl) countEl.textContent = filteredMedia.length;
         if (selectedCountEl) selectedCountEl.textContent = selectedIndices.size;
@@ -781,6 +1147,10 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 btnDownload.textContent = "Download Selected";
             }
+        }
+
+        if (btnDownloadZip) {
+            btnDownloadZip.disabled = selectedIndices.size === 0;
         }
     }
 
@@ -811,17 +1181,64 @@ document.addEventListener('DOMContentLoaded', () => {
         const item = filteredMedia[currentLbIndex];
 
         if (lbCounter) lbCounter.textContent = `${currentLbIndex + 1} / ${filteredMedia.length}`;
-        if (lbDownload) lbDownload.href = item.src;
 
         let el;
         if (item.type === 'video') {
             el = document.createElement("video");
-            el.src = item.src;
             el.controls = true;
             el.autoplay = true;
+            el.src = item.src;
+
+            if (lbDownload) {
+                lbDownload.onclick = async (e) => {
+                    e.preventDefault();
+                    if (item.src.includes('.m3u8')) {
+                        const origText = lbDownload.textContent;
+                        lbDownload.textContent = "Converting MP4...";
+                        try {
+                            const mp4Url = await convertM3u8ToMp4(item.src, (status) => {
+                                lbDownload.textContent = status;
+                            });
+                            const filename = generateCustomFilename(item, currentLbIndex, 'mp4');
+                            await chrome.downloads.download({
+                                url: mp4Url,
+                                filename: filename,
+                                conflictAction: 'uniquify',
+                                saveAs: false
+                            });
+                        } catch (err) {
+                            alert("Download error: " + err.message);
+                        } finally {
+                            lbDownload.textContent = origText;
+                        }
+                    } else {
+                        const ext = getExtension(item.src) || (item.type === 'video' ? 'mp4' : 'jpg');
+                        const filename = generateCustomFilename(item, currentLbIndex, ext);
+                        await chrome.downloads.download({
+                            url: item.src,
+                            filename: filename,
+                            conflictAction: 'uniquify',
+                            saveAs: false
+                        });
+                    }
+                };
+            }
         } else {
             el = document.createElement("img");
             el.src = item.src;
+            if (lbDownload) {
+                lbDownload.onclick = async (e) => {
+                    e.preventDefault();
+                    const ext = getExtension(item.src) || 'jpg';
+                    const filename = generateCustomFilename(item, currentLbIndex, ext);
+                    await chrome.downloads.download({
+                        url: item.src,
+                        filename: filename,
+                        conflictAction: 'uniquify',
+                        saveAs: false
+                    });
+                };
+            }
         }
         lbWrapper.appendChild(el);
     }
@@ -846,15 +1263,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 const item = itemsToDownload[i];
 
                 try {
-                    let ext = getExtension(item.src) || (item.type === 'video' ? 'mp4' : 'jpg');
+                    let downloadUrl = item.src;
+                    let targetExt = getExtension(item.src) || (item.type === 'video' ? 'mp4' : 'jpg');
 
-                    const safeFolderName = folderName.replace(/[<>:"|?*]/g, '_');
-                    const filename = `${safeFolderName}/media_${String(i + 1).padStart(3, '0')}_${Date.now()}.${ext}`;
+                    if (item.src.includes('.m3u8')) {
+                        try {
+                            downloadUrl = await convertM3u8ToMp4(item.src, (status) => {
+                                if (btnDownload) btnDownload.textContent = status;
+                            });
+                            targetExt = 'mp4';
+                        } catch (m3u8Err) {
+                            console.error("M3U8 batch conversion error:", m3u8Err);
+                        }
+                    } else if (item.type === 'image' && formatVal !== 'original') {
+                        const converted = await convertImageFormat(item.src, formatVal);
+                        if (converted !== item.src) {
+                            downloadUrl = converted;
+                            targetExt = formatVal;
+                        }
+                    }
 
+                    const filename = generateCustomFilename(item, i, targetExt);
                     console.log(`Downloading: ${filename}`);
 
                     await chrome.downloads.download({
-                        url: item.src,
+                        url: downloadUrl,
                         filename: filename,
                         conflictAction: 'uniquify',
                         saveAs: false
@@ -888,7 +1321,535 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Helpers
+    // Helpers & Advanced Feature Handlers
+    function generateCustomFilename(item, index, defaultExt) {
+        let rawTitle = (item && item.title) || currentPageTitle || currentWebsiteName || (item && item.type === 'video' ? 'video' : 'image');
+        let cleanTitle = rawTitle
+            .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+            .replace(/[<>:"/\\|?*#%&{}\\$!'@+=]/g, "_")
+            .replace(/_+/g, "_")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        if (!cleanTitle || cleanTitle === '_') cleanTitle = (item && item.type === 'video' ? 'video' : 'image');
+        if (cleanTitle.length > 80) {
+            cleanTitle = cleanTitle.substring(0, 80).trim();
+        }
+
+        const ext = getExtension((item && item.src) || '') || defaultExt || (item && item.type === 'video' ? 'mp4' : 'jpg');
+        
+        let filename = cleanTitle;
+        if (typeof index === 'number' && index > 0) {
+            filename += `_${String(index + 1).padStart(3, '0')}`;
+        }
+        filename += `.${ext}`;
+
+        return filename.replace(/^[\\/\s]+/, '');
+    }
+
+    async function convertImageFormat(url, targetFormat) {
+        if (!targetFormat || targetFormat === 'original' || url.startsWith('data:video') || url.includes('.mp4')) {
+            return url;
+        }
+
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.crossOrigin = 'Anonymous';
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth || img.width || 300;
+                canvas.height = img.naturalHeight || img.height || 300;
+                const ctx = canvas.getContext('2d');
+
+                if (targetFormat === 'jpg') {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+                ctx.drawImage(img, 0, 0);
+
+                let mimeType = 'image/png';
+                if (targetFormat === 'jpg') mimeType = 'image/jpeg';
+                if (targetFormat === 'webp') mimeType = 'image/webp';
+
+                canvas.toBlob((blob) => {
+                    if (blob) {
+                        resolve(URL.createObjectURL(blob));
+                    } else {
+                        resolve(url);
+                    }
+                }, mimeType, 0.92);
+            };
+            img.onerror = () => resolve(url);
+            img.src = url;
+        });
+    }
+
+    async function downloadSelectedZip() {
+        const itemsToDownload = allMedia.filter(item => selectedIndices.has(item.id));
+        if (itemsToDownload.length === 0) return;
+
+        if (typeof JSZip === 'undefined') {
+            alert('JSZip library not loaded');
+            return;
+        }
+
+        if (btnDownloadZip) {
+            btnDownloadZip.disabled = true;
+            btnDownloadZip.textContent = `Zipping ${itemsToDownload.length} files...`;
+        }
+
+        try {
+            const zip = new JSZip();
+            const formatVal = document.getElementById('convert-format') ? document.getElementById('convert-format').value : 'original';
+
+            for (let i = 0; i < itemsToDownload.length; i++) {
+                const item = itemsToDownload[i];
+                let fetchUrl = item.src;
+                let targetExt = getExtension(item.src) || (item.type === 'video' ? 'mp4' : 'jpg');
+
+                if (item.src.includes('.m3u8')) {
+                    try {
+                        const convertedM3u8 = await convertM3u8ToMp4(item.src, (status) => {
+                            if (btnDownloadZip) btnDownloadZip.textContent = status;
+                        });
+                        fetchUrl = convertedM3u8;
+                        targetExt = 'mp4';
+                    } catch (m3u8Err) {
+                        console.error("M3U8 ZIP error:", m3u8Err);
+                    }
+                } else if (item.type === 'image' && formatVal !== 'original') {
+                    const convertedUrl = await convertImageFormat(item.src, formatVal);
+                    if (convertedUrl !== item.src) {
+                        fetchUrl = convertedUrl;
+                        targetExt = formatVal;
+                    }
+                }
+
+                try {
+                    const res = await fetch(fetchUrl);
+                    const blob = await res.blob();
+                    const arrayBuffer = await blob.arrayBuffer();
+
+                    const site = (currentWebsiteName || 'media').replace(/[<>:"|?*]/g, '_');
+                    const fileName = `${site}_${String(i + 1).padStart(3, '0')}.${targetExt}`;
+                    zip.file(fileName, arrayBuffer);
+                } catch (fetchErr) {
+                    console.error('Failed to fetch file for ZIP:', item.src, fetchErr);
+                }
+            }
+
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            const zipUrl = URL.createObjectURL(zipBlob);
+            const folderName = (currentWebsiteName || 'downloads').replace(/[<>:"|?*]/g, '_');
+
+            await chrome.downloads.download({
+                url: zipUrl,
+                filename: `${folderName}_bundle.zip`,
+                saveAs: false
+            });
+
+            if (btnDownloadZip) btnDownloadZip.textContent = `✅ Zip Saved!`;
+        } catch (err) {
+            console.error('ZIP Error:', err);
+            alert('Failed to generate ZIP archive: ' + err.message);
+        } finally {
+            setTimeout(() => {
+                updateStats();
+                if (btnDownloadZip) btnDownloadZip.textContent = `Download as .ZIP`;
+            }, 3000);
+        }
+    }
+
+    async function convertM3u8ToMp4(m3u8Url, statusCallback) {
+        if (!statusCallback) statusCallback = () => {};
+
+        statusCallback("Fetching M3U8 playlist...");
+        const cleanUrl = m3u8Url.split('?')[0];
+        let currentBaseUri = cleanUrl.substring(0, cleanUrl.lastIndexOf('/') + 1);
+
+        const response = await fetch(m3u8Url);
+        if (!response.ok) {
+            throw new Error(`Failed to fetch playlist: HTTP ${response.status}`);
+        }
+        let playlistText = await response.text();
+
+        // Handle master playlist (select highest quality sub-playlist)
+        if (playlistText.includes('#EXT-X-STREAM-INF')) {
+            statusCallback("Selecting HD quality...");
+            const lines = playlistText.split('\n');
+            let highestBw = -1;
+            let selectedUrl = null;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line.startsWith('#EXT-X-STREAM-INF')) {
+                    const bwMatch = line.match(/BANDWIDTH=(\d+)/i);
+                    const bw = bwMatch ? parseInt(bwMatch[1], 10) : 0;
+
+                    for (let j = i + 1; j < lines.length; j++) {
+                        const nextLine = lines[j].trim();
+                        if (nextLine && !nextLine.startsWith('#')) {
+                            if (bw > highestBw) {
+                                highestBw = bw;
+                                selectedUrl = nextLine;
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (selectedUrl) {
+                const absoluteUrl = resolveRelativeUrl(selectedUrl, currentBaseUri);
+                const subRes = await fetch(absoluteUrl);
+                if (subRes.ok) {
+                    playlistText = await subRes.text();
+                    currentBaseUri = absoluteUrl.substring(0, absoluteUrl.lastIndexOf('/') + 1);
+                }
+            }
+        }
+
+        // Check for fMP4 init segment (#EXT-X-MAP)
+        let initChunk = null;
+        const mapMatch = playlistText.match(/#EXT-X-MAP:.*URI=["']?([^"',\s]+)["']?/i);
+        if (mapMatch) {
+            const initUrl = resolveRelativeUrl(mapMatch[1], currentBaseUri);
+            try {
+                const initRes = await fetch(initUrl);
+                if (initRes.ok) {
+                    initChunk = new Uint8Array(await initRes.arrayBuffer());
+                }
+            } catch (e) {
+                console.warn("Failed to fetch fMP4 init segment:", e);
+            }
+        }
+
+        // Check for AES-128 Encryption (#EXT-X-KEY)
+        let keyBuffer = null;
+        let ivBuffer = null;
+        const keyMatch = playlistText.match(/#EXT-X-KEY:.*METHOD=AES-128.*URI=["']?([^"',\s]+)["']?/i);
+        if (keyMatch) {
+            statusCallback("Fetching encryption key...");
+            const keyUrl = resolveRelativeUrl(keyMatch[1], currentBaseUri);
+            try {
+                const keyRes = await fetch(keyUrl);
+                if (keyRes.ok) {
+                    keyBuffer = await keyRes.arrayBuffer();
+                }
+            } catch (e) {
+                console.warn("Failed to fetch AES-128 key:", e);
+            }
+
+            const ivMatch = playlistText.match(/#EXT-X-KEY:.*IV=0x([0-9a-fA-F]+)/i);
+            if (ivMatch) {
+                const hex = ivMatch[1].padStart(32, '0');
+                ivBuffer = new Uint8Array(16);
+                for (let i = 0; i < 16; i++) {
+                    ivBuffer[i] = parseInt(hex.substr(i * 2, 2), 16);
+                }
+            }
+        }
+
+        // Extract segment URLs
+        const lines = playlistText.split('\n');
+        const segmentUrls = [];
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (line && !line.startsWith('#')) {
+                segmentUrls.push(resolveRelativeUrl(line, currentBaseUri));
+            }
+        }
+
+        const totalSegments = segmentUrls.length;
+        if (totalSegments === 0) {
+            throw new Error("No video segments found in M3U8 playlist.");
+        }
+
+        statusCallback(`Fast Downloading ${totalSegments} segments...`);
+
+        // Ultra-Fast Parallel Concurrency Pool (16 Parallel Network Workers)
+        const CONCURRENCY = 16;
+        const chunks = new Array(totalSegments);
+        let completedCount = 0;
+
+        async function downloadSegmentWorker(index) {
+            try {
+                const chunkRes = await fetch(segmentUrls[index]);
+                if (!chunkRes.ok) throw new Error(`HTTP ${chunkRes.status}`);
+                let chunkBuffer = await chunkRes.arrayBuffer();
+
+                // Decrypt AES-128 if encrypted
+                if (keyBuffer) {
+                    const currentIv = ivBuffer || createSequenceIv(index + 1);
+                    chunkBuffer = await decryptAes128Chunk(chunkBuffer, keyBuffer, currentIv);
+                }
+
+                chunks[index] = new Uint8Array(chunkBuffer);
+            } catch (e) {
+                console.warn(`Retry chunk ${index + 1}...`, e);
+                try {
+                    const retryRes = await fetch(segmentUrls[index]);
+                    if (retryRes.ok) {
+                        let retryBuffer = await retryRes.arrayBuffer();
+                        if (keyBuffer) {
+                            const currentIv = ivBuffer || createSequenceIv(index + 1);
+                            retryBuffer = await decryptAes128Chunk(retryBuffer, keyBuffer, currentIv);
+                        }
+                        chunks[index] = new Uint8Array(retryBuffer);
+                    }
+                } catch (retryErr) {
+                    console.error(`Failed chunk ${index + 1}`, retryErr);
+                }
+            } finally {
+                completedCount++;
+                const pct = Math.round((completedCount / totalSegments) * 100);
+                statusCallback(`⚡ Fast Converting ${pct}% (${completedCount}/${totalSegments})`);
+            }
+        }
+
+        // Execute parallel batch workers
+        const taskQueue = segmentUrls.map((_, idx) => idx);
+        const workers = Array.from({ length: Math.min(CONCURRENCY, totalSegments) }, async () => {
+            while (taskQueue.length > 0) {
+                const idx = taskQueue.shift();
+                if (idx !== undefined) {
+                    await downloadSegmentWorker(idx);
+                }
+            }
+        });
+
+        await Promise.all(workers);
+
+        const validChunks = chunks.filter(c => c && c.length > 0);
+        if (validChunks.length === 0) {
+            throw new Error("Failed to download valid video stream chunks.");
+        }
+
+        statusCallback("Transmuxing to playable MP4...");
+
+        // If fMP4 with init segment header (#EXT-X-MAP)
+        if (initChunk) {
+            const allBuffers = [initChunk, ...validChunks];
+            return URL.createObjectURL(new Blob(allBuffers, { type: 'video/mp4' }));
+        }
+
+        const mp4Blob = transmuxTsToMp4Blob(validChunks);
+        return URL.createObjectURL(mp4Blob);
+    }
+
+    function transmuxTsToMp4Blob(validChunks) {
+        if (typeof muxjs !== 'undefined' && muxjs.mp4 && muxjs.mp4.Transmuxer) {
+            try {
+                const transmuxer = new muxjs.mp4.Transmuxer({
+                    keepOriginalTimestamps: false
+                });
+                const mp4Buffers = [];
+                let initSegmentPushed = false;
+
+                transmuxer.on('data', (segment) => {
+                    if (segment.initSegment && !initSegmentPushed) {
+                        mp4Buffers.push(segment.initSegment);
+                        initSegmentPushed = true;
+                    }
+                    if (segment.data) {
+                        mp4Buffers.push(segment.data);
+                    }
+                });
+
+                for (let i = 0; i < validChunks.length; i++) {
+                    transmuxer.push(validChunks[i]);
+                }
+                transmuxer.flush();
+
+                if (mp4Buffers.length > 0) {
+                    return new Blob(mp4Buffers, { type: 'video/mp4' });
+                }
+            } catch (muxErr) {
+                console.warn('Muxjs transmux warning:', muxErr);
+            }
+        }
+        return new Blob(validChunks, { type: 'video/mp4' });
+    }
+
+    async function decryptAes128Chunk(encryptedBuffer, keyBuffer, ivBuffer) {
+        try {
+            const key = await crypto.subtle.importKey(
+                'raw',
+                keyBuffer,
+                { name: 'AES-CBC' },
+                false,
+                ['decrypt']
+            );
+            return await crypto.subtle.decrypt(
+                { name: 'AES-CBC', iv: ivBuffer },
+                key,
+                encryptedBuffer
+            );
+        } catch (e) {
+            console.error("Decryption failed:", e);
+            return encryptedBuffer;
+        }
+    }
+
+    function createSequenceIv(seqNumber) {
+        const iv = new Uint8Array(16);
+        const view = new DataView(iv.buffer);
+        view.setUint32(12, seqNumber, false);
+        return iv;
+    }
+
+    function resolveRelativeUrl(url, base) {
+        if (url.startsWith('http://') || url.startsWith('https://')) return url;
+        if (url.startsWith('//')) return 'https:' + url;
+        if (url.startsWith('/')) {
+            try {
+                return new URL(base).origin + url;
+            } catch (e) {
+                return url;
+            }
+        }
+        return base + url;
+    }
+
+    async function extractAudioFromVideo(videoUrl) {
+        try {
+            alert('Extracting audio track from video...');
+            const response = await fetch(videoUrl);
+            const arrayBuffer = await response.arrayBuffer();
+
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+            const wavBlob = audioBufferToWav(audioBuffer);
+            const audioUrl = URL.createObjectURL(wavBlob);
+
+            const site = (currentWebsiteName || 'audio').replace(/[<>:"|?*]/g, '_');
+            const filename = `${site}/audio_${Date.now()}.wav`;
+
+            chrome.downloads.download({
+                url: audioUrl,
+                filename: filename,
+                saveAs: false
+            });
+        } catch (e) {
+            console.error('Audio extraction failed:', e);
+            alert('Failed to extract audio. Video may use CORS or unsupported audio format.');
+        }
+    }
+
+    function audioBufferToWav(buffer) {
+        const numChannels = buffer.numberOfChannels;
+        const sampleRate = buffer.sampleRate;
+        const bitDepth = 16;
+        let result;
+
+        if (numChannels === 2) {
+            result = interleave(buffer.getChannelData(0), buffer.getChannelData(1));
+        } else {
+            result = buffer.getChannelData(0);
+        }
+
+        return encodeWAV(result, numChannels, sampleRate, bitDepth);
+    }
+
+    function interleave(inputL, inputR) {
+        const length = inputL.length + inputR.length;
+        const result = new Float32Array(length);
+        let index = 0;
+        let inputIndex = 0;
+        while (index < length) {
+            result[index++] = inputL[inputIndex];
+            result[index++] = inputR[inputIndex];
+            inputIndex++;
+        }
+        return result;
+    }
+
+    function encodeWAV(samples, numChannels, sampleRate, bitDepth) {
+        const bytesPerSample = bitDepth / 8;
+        const blockAlign = numChannels * bytesPerSample;
+        const buffer = new ArrayBuffer(44 + samples.length * bytesPerSample);
+        const view = new DataView(buffer);
+
+        writeString(view, 0, 'RIFF');
+        view.setUint32(4, 36 + samples.length * bytesPerSample, true);
+        writeString(view, 8, 'WAVE');
+        writeString(view, 12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitDepth, true);
+        writeString(view, 36, 'data');
+        view.setUint32(40, samples.length * bytesPerSample, true);
+
+        let offset = 44;
+        for (let i = 0; i < samples.length; i++, offset += 2) {
+            const s = Math.max(-1, Math.min(1, samples[i]));
+            view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        }
+        return new Blob([view], { type: 'audio/wav' });
+    }
+
+    function writeString(view, offset, string) {
+        for (let i = 0; i < string.length; i++) {
+            view.setUint8(offset + i, string.charCodeAt(i));
+        }
+    }
+
+    function getExtension(url) {
+        if (!url || typeof url !== 'string') return '';
+        const cleanUrl = url.split('?')[0].split('#')[0];
+        const parts = cleanUrl.split('.');
+        if (parts.length > 1) {
+            const ext = parts.pop().toLowerCase();
+            if (ext.length > 0 && ext.length <= 5) {
+                return ext;
+            }
+        }
+        return '';
+    }
+
+    function copyToClipboard(text, successCb) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+                if (successCb) successCb();
+            }).catch((err) => {
+                console.warn("navigator.clipboard failed, using fallback:", err);
+                fallbackCopy(text, successCb);
+            });
+        } else {
+            fallbackCopy(text, successCb);
+        }
+    }
+
+    function fallbackCopy(text, successCb) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.top = '0';
+            ta.style.left = '0';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            const successful = document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (successful) {
+                if (successCb) successCb();
+            } else {
+                console.error("execCommand copy returned false");
+            }
+        } catch (e) {
+            console.error("fallbackCopy error:", e);
+        }
+    }
+
     function getExtension(url) {
         if (!url) return "";
         try {
@@ -1053,6 +2014,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     filename: 'background_removed.png',
                     saveAs: true
                 });
+            }
+        });
+    }
+
+    const btnBgBack = document.getElementById('btn-bg-back');
+    if (btnBgBack) {
+        btnBgBack.addEventListener('click', () => {
+            const imagesTab = document.querySelector('.tab[data-tab="images"]');
+            if (imagesTab) {
+                imagesTab.click();
             }
         });
     }

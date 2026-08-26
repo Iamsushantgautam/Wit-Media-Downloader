@@ -1,4 +1,7 @@
 // Guard against multiple injections
+// Clean up any previously injected floating download buttons on the page
+document.querySelectorAll('.v-download-btn').forEach(btn => btn.remove());
+
 if (window.mediaDownloaderInjected) {
     console.log("Media Downloader: Already injected");
 } else {
@@ -102,24 +105,17 @@ if (window.mediaDownloaderInjected) {
         const broadMatches = docHtml.match(broadRegex);
         if (broadMatches) videoUrls.push(...broadMatches);
 
-        // Clean up, filter, and prioritize MP4 over HLS
+        // Clean up, filter, and include both MP4 and M3U8 HLS streams
         let unique = [...new Set(videoUrls)].filter(url => {
             return typeof url === 'string' &&
                 url.startsWith('http') &&
                 !url.includes('blob:') &&
-                !url.toLowerCase().includes('.m3u8') &&
                 !url.toLowerCase().includes('.html') &&
                 !url.toLowerCase().includes('.htm') &&
-                (url.includes('.mp4') || url.includes('video') || url.includes('/v1/'));
+                (url.includes('.mp4') || url.includes('.m3u8') || url.includes('video') || url.includes('/v1/'));
         });
 
-        // If any .mp4 videos are found, ONLY return those
-        const mp4Videos = unique.filter(url => url.toLowerCase().includes('.mp4'));
-        if (mp4Videos.length > 0) {
-            unique = mp4Videos;
-        }
-
-        // Sort to put .mp4 files first (if we have multiple mp4s)
+        // Sort to put .mp4 files first, followed by .m3u8 streams
         return unique.sort((a, b) => {
             if (a.includes('.mp4') && !b.includes('.mp4')) return -1;
             if (!a.includes('.mp4') && b.includes('.mp4')) return 1;
@@ -127,102 +123,7 @@ if (window.mediaDownloaderInjected) {
         });
     }
 
-    // Floating Button Logic
-    function injectDownloadButtons() {
-        const detectedVideos = findVideos();
-        // Only show if we actually found a downloadable MP4/Video file
-        const hasDownloadableVideo = detectedVideos.some(url =>
-            url.toLowerCase().includes('.mp4') ||
-            url.includes('pinimg.com/videos') ||
-            url.includes('dmcdn.net')
-        );
 
-        if (!hasDownloadableVideo) return;
-
-        const videos = document.querySelectorAll('video');
-        videos.forEach(video => {
-            if (video.dataset.downloaderAttached) return;
-            video.dataset.downloaderAttached = 'true';
-
-            // Create button container
-            const btn = document.createElement('div');
-            btn.innerHTML = `
-                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 18px; height: 18px;">
-                    <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="white" stroke-width="2.5"/>
-                    <path d="M12 8V16M12 16L15 13M12 16L9 13" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            `;
-
-            // Style the button - Small Circular Icon
-            Object.assign(btn.style, {
-                position: 'absolute',
-                top: '12px',
-                right: '12px',
-                width: '32px',
-                height: '32px',
-                background: 'linear-gradient(135deg, #ff3366, #ff0044)',
-                borderRadius: '50%',
-                cursor: 'pointer',
-                zIndex: '2147483647',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 12px rgba(255, 51, 102, 0.4)',
-                transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-                pointerEvents: 'auto',
-                border: '1.5px solid rgba(255, 255, 255, 0.3)',
-                backdropFilter: 'blur(8px)',
-                userSelect: 'none'
-            });
-
-            btn.className = 'v-download-btn';
-            btn.title = 'Download MP4';
-
-            // Ensure parent is relative for absolute positioning
-            const parent = video.parentElement;
-            if (parent) {
-                const computed = window.getComputedStyle(parent);
-                if (computed.position === 'static') {
-                    parent.style.position = 'relative';
-                }
-                parent.appendChild(btn);
-            }
-
-            btn.addEventListener('mouseenter', () => {
-                btn.style.transform = 'scale(1.15)';
-                btn.style.boxShadow = '0 6px 15px rgba(255, 51, 102, 0.6)';
-            });
-            btn.addEventListener('mouseleave', () => {
-                btn.style.transform = 'scale(1)';
-                btn.style.boxShadow = '0 4px 12px rgba(255, 51, 102, 0.4)';
-            });
-
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-
-                const currentVideos = findVideos();
-                if (currentVideos.length > 0) {
-                    chrome.runtime.sendMessage({
-                        action: "downloadVideo",
-                        url: currentVideos[0],
-                        filename: "video_download_" + Date.now() + ".mp4"
-                    });
-                } else {
-                    alert("Could not extract a direct video link.");
-                }
-            });
-        });
-    }
-
-    // Observe DOM changes to detect dynamically loaded videos
-    const observer = new MutationObserver(() => {
-        injectDownloadButtons();
-    });
-
-    observer.observe(document.body, { childList: true, subtree: true });
-    // Initial injection
-    injectDownloadButtons();
 
     // ==========================================
     // Unified Media Scanner (Target + Source)
@@ -279,16 +180,27 @@ if (window.mediaDownloaderInjected) {
             }
         }
 
-        // 1. Get Images (img tags) including srcset
+        // 1. Get Images (img tags) including srcset & Pinterest originals
         document.querySelectorAll("img").forEach((img) => {
             let src = img.currentSrc || img.src;
-            // Sometimes images are lazy loaded in data-src
             if (!src || src.includes('data:image/gif;base64')) {
                 src = img.dataset.src || img.dataset.lazy || img.dataset.original;
             }
 
+            // Parse srcset attribute for high-res candidates
+            const srcset = img.getAttribute('srcset') || img.dataset.srcset;
+            if (srcset) {
+                const candidates = srcset.split(',').map(s => s.trim().split(' ')[0]).filter(Boolean);
+                candidates.forEach(cUrl => addImage(cUrl, 0, 0));
+            }
+
+            // Pinterest specific: convert thumbnails to high-res originals
+            if (src && src.includes('pinimg.com')) {
+                const origUrl = src.replace(/\/(136x137|236x|474x|564x|736x)\//, '/originals/');
+                addImage(origUrl, 0, 0);
+            }
+
             if (src && src !== '') {
-                // Filter very small 1x1 tracking pixels
                 const w = img.naturalWidth || img.width;
                 const h = img.naturalHeight || img.height;
                 if (w > 1 || h > 1) {
@@ -297,41 +209,46 @@ if (window.mediaDownloaderInjected) {
             }
         });
 
-        // 2. Get Background Images (FIXED: capture all valid URLs)
+        // 2. Get Background Images
         document.querySelectorAll("*").forEach((el) => {
             try {
                 const style = window.getComputedStyle(el);
                 const bg = style.backgroundImage;
                 if (bg && bg !== "none") {
-                    // Match all url() patterns
                     const matches = bg.match(/url\((['"]?)([^'"()]*)\1\)/g);
                     if (matches) {
                         matches.forEach(match => {
-                            // Extract URL from url("...") or url(...)
                             let url = match.slice(4, -1).trim();
                             if ((url.startsWith('"') && url.endsWith('"')) || (url.startsWith("'") && url.endsWith("'"))) {
                                 url = url.slice(1, -1);
                             }
-                            // Accept all valid URLs (removed restrictive filter)
                             if (url && !url.startsWith('data:image/svg') && url.length > 5) {
+                                if (url.includes('pinimg.com')) {
+                                    const origUrl = url.replace(/\/(136x137|236x|474x|564x|736x)\//, '/originals/');
+                                    addImage(origUrl, el.offsetWidth, el.offsetHeight);
+                                }
                                 addImage(url, el.offsetWidth, el.offsetHeight);
                             }
                         });
                     }
                 }
-            } catch (e) {
-                // Skip elements that throw errors
+            } catch (e) {}
+        });
+
+        // 3. Get Video Meta Tags & OpenGraph streams (Pinterest / Dailymotion / Twitter)
+        document.querySelectorAll('meta[property="og:video"], meta[property="og:video:secure_url"], meta[name="twitter:player:stream"]').forEach(meta => {
+            const content = meta.getAttribute('content');
+            if (content && content.startsWith('http')) {
+                addVideo(content, 0, 0);
             }
         });
 
-        // 3. Get Videos (Combined Approach)
-        // A. Standard tags
+        // 4. Get Standard & Advanced Videos (Scripts, JSON-LD, Dailymotion CDNs)
         document.querySelectorAll("video").forEach((video) => {
             let src = video.src || video.currentSrc;
             if (src) {
                 addVideo(src, video.videoWidth || video.offsetWidth, video.videoHeight || video.offsetHeight);
             }
-            // Check sources inside video
             video.querySelectorAll("source").forEach(source => {
                 if (source.src) {
                     addVideo(source.src, video.videoWidth || video.offsetWidth, video.videoHeight || video.offsetHeight);
@@ -339,14 +256,21 @@ if (window.mediaDownloaderInjected) {
             });
         });
 
-        // B. Advanced Detection (Scripts, JSON-LD, etc.)
         const advancedVideos = findVideos();
         advancedVideos.forEach(url => {
             addVideo(url, 0, 0);
         });
 
+        const ogTitle = document.querySelector('meta[property="og:title"]')?.content;
+        const h1Title = document.querySelector('h1')?.textContent?.trim();
+        const pageTitle = (ogTitle || h1Title || document.title || "").trim();
+
         console.log("Media Downloader: Found", media.images.length, "images and", media.videos.length, "videos");
-        return media;
+        return {
+            images: media.images,
+            videos: media.videos,
+            pageTitle: pageTitle
+        };
     }
 
     // Handle Messages
