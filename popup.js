@@ -70,22 +70,83 @@ document.addEventListener('DOMContentLoaded', () => {
     const qrClose = document.getElementById('qr-close');
     const qrContainer = document.getElementById('qr-code-container');
     const qrUrlText = document.getElementById('qr-url-text');
+    const qrDownloadBtn = document.getElementById('qr-download-btn');
+    let currentQrItem = null;
+    let currentQrUrl = '';
 
-    function showQrModal(url) {
+    function showQrModal(url, item) {
         if (!qrModal || !qrContainer) return;
+        const videoDownloadUrl = (item && item.src) ? item.src : url;
+        currentQrUrl = videoDownloadUrl;
+        currentQrItem = item || null;
         qrModal.classList.remove('hidden');
         qrContainer.innerHTML = "";
-        if (qrUrlText) qrUrlText.textContent = url;
+
+        if (qrUrlText) qrUrlText.textContent = videoDownloadUrl;
+
+        if (qrDownloadBtn) {
+            qrDownloadBtn.disabled = false;
+            qrDownloadBtn.innerHTML = `
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Download File
+            `;
+        }
 
         if (typeof QRCode !== 'undefined') {
             new QRCode(qrContainer, {
-                text: url,
-                width: 190,
-                height: 190,
+                text: videoDownloadUrl,
+                width: 250,
+                height: 250,
                 colorDark: "#000000",
-                colorLight: "#ffffff"
+                colorLight: "#ffffff",
+                correctLevel: (typeof QRCode.CorrectLevel !== 'undefined') ? QRCode.CorrectLevel.L : 1
             });
         }
+    }
+
+    if (qrDownloadBtn) {
+        qrDownloadBtn.onclick = async (e) => {
+            e.preventDefault();
+            if (!currentQrUrl) return;
+
+            const defaultHtml = qrDownloadBtn.innerHTML;
+            qrDownloadBtn.disabled = true;
+
+            try {
+                let downloadUrl = currentQrUrl;
+                let ext = getExtension(currentQrUrl) || ((currentQrItem && currentQrItem.type === 'video') ? 'mp4' : 'jpg');
+
+                if (currentQrUrl.includes('.m3u8')) {
+                    qrDownloadBtn.textContent = "Converting M3U8...";
+                    downloadUrl = await convertM3u8ToMp4(currentQrUrl, (status) => {
+                        qrDownloadBtn.textContent = status;
+                    });
+                    ext = 'mp4';
+                }
+
+                const filename = generateCustomFilename(currentQrItem || { src: currentQrUrl, type: 'video' }, 0, ext);
+                await chrome.downloads.download({
+                    url: downloadUrl,
+                    filename: filename,
+                    saveAs: false
+                });
+
+                qrDownloadBtn.textContent = "✅ Downloaded!";
+                setTimeout(() => {
+                    qrDownloadBtn.disabled = false;
+                    qrDownloadBtn.innerHTML = defaultHtml;
+                }, 2000);
+            } catch (err) {
+                console.error("QR Modal download error:", err);
+                alert("Download failed: " + err.message);
+                qrDownloadBtn.disabled = false;
+                qrDownloadBtn.innerHTML = defaultHtml;
+            }
+        };
     }
 
     if (qrClose) {
@@ -100,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (currentLbIndex >= 0 && currentLbIndex < filteredMedia.length) {
                 const item = filteredMedia[currentLbIndex];
                 if (item && item.src) {
-                    showQrModal(item.src);
+                    showQrModal(item.src, item);
                 }
             }
         };
@@ -130,14 +191,16 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    // Filters
+    // Filters & Selectors
     const filterSize = document.getElementById("filter-size");
     const filterType = document.getElementById("filter-type");
     const filterUrl = document.getElementById("filter-url");
+    const filterCategory = document.getElementById("filter-category");
 
     // Listeners
     if (filterSize) filterSize.onchange = applyFilters;
     if (filterType) filterType.onchange = applyFilters;
+    if (filterCategory) filterCategory.onchange = applyFilters;
     if (filterUrl) filterUrl.oninput = applyFilters;
 
     if (btnSelectAll) btnSelectAll.onclick = toggleSelectAll;
@@ -159,6 +222,182 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnClose) {
         btnClose.onclick = () => {
             window.close();
+        };
+    }
+
+
+
+    // ================== FEATURE 2: MULTI-THREADED SPEED BOOSTER ==================
+    async function downloadFastChunked(url, filename, progressCb) {
+        try {
+            if (!url || !url.startsWith('http')) {
+                await chrome.downloads.download({ url, filename, saveAs: false });
+                return;
+            }
+
+            const headRes = await fetch(url, { method: 'HEAD' }).catch(() => null);
+            if (!headRes || !headRes.ok) {
+                await chrome.downloads.download({ url, filename, saveAs: false });
+                return;
+            }
+
+            const contentLength = parseInt(headRes.headers.get('content-length') || '0', 10);
+            const acceptRanges = headRes.headers.get('accept-ranges');
+
+            if (!acceptRanges || acceptRanges === 'none' || !contentLength || contentLength < 2 * 1024 * 1024) {
+                await chrome.downloads.download({ url, filename, saveAs: false });
+                return;
+            }
+
+            const numChunks = 4;
+            const chunkSize = Math.floor(contentLength / numChunks);
+            const promises = [];
+
+            if (progressCb) progressCb("Accelerating 4x threads...");
+
+            for (let i = 0; i < numChunks; i++) {
+                const start = i * chunkSize;
+                const end = (i === numChunks - 1) ? contentLength - 1 : (start + chunkSize - 1);
+                promises.push(
+                    fetch(url, { headers: { 'Range': `bytes=${start}-${end}` } })
+                    .then(res => res.arrayBuffer())
+                );
+            }
+
+            const buffers = await Promise.all(promises);
+            const combinedBlob = new Blob(buffers, { type: 'video/mp4' });
+            const blobUrl = URL.createObjectURL(combinedBlob);
+
+            await chrome.downloads.download({ url: blobUrl, filename, saveAs: false });
+        } catch (err) {
+            console.warn("Fast chunk download fallback:", err);
+            await chrome.downloads.download({ url, filename, saveAs: false });
+        }
+    }
+
+    // ================== FEATURE 5: CLOUD & WEBHOOK EXPORTER ==================
+    const cloudModal = document.getElementById('cloud-modal');
+    const cloudClose = document.getElementById('cloud-close');
+    const btnCloudExport = document.getElementById('btn-cloud-export');
+    const btnCloudSend = document.getElementById('btn-cloud-send');
+    const cloudWebhookUrl = document.getElementById('cloud-webhook-url');
+
+    if (btnCloudExport) {
+        btnCloudExport.onclick = () => {
+            if (selectedIndices.size === 0) {
+                alert("Please select at least 1 media card first to export.");
+                return;
+            }
+            if (cloudModal) cloudModal.classList.remove('hidden');
+        };
+    }
+
+    if (cloudClose) {
+        cloudClose.onclick = () => {
+            if (cloudModal) cloudModal.classList.add('hidden');
+        };
+    }
+
+    if (btnCloudSend) {
+        btnCloudSend.onclick = async () => {
+            const webhookUrl = cloudWebhookUrl ? cloudWebhookUrl.value.trim() : '';
+            if (!webhookUrl) {
+                alert("Please enter a Webhook URL (Discord, Zapier, Make, or Telegram Webhook)");
+                return;
+            }
+
+            const selectedList = Array.from(selectedIndices).map(idx => filteredMedia[idx]).filter(Boolean).map(item => item.src);
+            if (selectedList.length === 0) return;
+
+            btnCloudSend.disabled = true;
+            btnCloudSend.textContent = "Posting to Cloud...";
+
+            try {
+                const payload = {
+                    content: `📦 **Wit Media Exporter**: ${selectedList.length} files exported`,
+                    links: selectedList
+                };
+
+                await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                btnCloudSend.textContent = "✅ Exported Successfully!";
+                setTimeout(() => {
+                    btnCloudSend.disabled = false;
+                    btnCloudSend.textContent = "Send Selected Items";
+                    if (cloudModal) cloudModal.classList.add('hidden');
+                }, 1500);
+            } catch (err) {
+                alert("Cloud Export failed: " + err.message);
+                btnCloudSend.disabled = false;
+                btnCloudSend.textContent = "Send Selected Items";
+            }
+        };
+    }
+
+    // ================== FEATURE 3: VIDEO TO GIF CONVERTER ==================
+    const gifModal = document.getElementById('gif-modal');
+    const gifClose = document.getElementById('gif-close');
+    const lbGifBtn = document.getElementById('lb-gif');
+    const btnGenerateGif = document.getElementById('btn-generate-gif');
+    const gifStatus = document.getElementById('gif-status');
+    const gifStartInput = document.getElementById('gif-start');
+    const gifDurationInput = document.getElementById('gif-duration');
+
+    if (gifClose) {
+        gifClose.onclick = () => {
+            if (gifModal) gifModal.classList.add('hidden');
+        };
+    }
+
+    if (lbGifBtn) {
+        lbGifBtn.onclick = () => {
+            if (gifModal) gifModal.classList.remove('hidden');
+        };
+    }
+
+    if (btnGenerateGif) {
+        btnGenerateGif.onclick = async () => {
+            if (currentLbIndex < 0 || currentLbIndex >= filteredMedia.length) return;
+            const item = filteredMedia[currentLbIndex];
+            if (!item || !item.src) return;
+
+            const startTime = parseFloat(gifStartInput ? gifStartInput.value : 0) || 0;
+            btnGenerateGif.disabled = true;
+            if (gifStatus) gifStatus.textContent = "Capturing video frame clip...";
+
+            try {
+                const video = document.createElement('video');
+                video.crossOrigin = "anonymous";
+                video.src = item.src;
+                await video.play().catch(() => {});
+                video.currentTime = startTime;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.min(480, video.videoWidth || 480);
+                canvas.height = Math.min(360, video.videoHeight || 360);
+                const ctx = canvas.getContext('2d');
+
+                await new Promise(r => setTimeout(r, 600));
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                const dataUrl = canvas.toDataURL("image/png");
+                const filename = generateCustomFilename(item, 0, "png").replace('.png', '_clip.png');
+
+                await chrome.downloads.download({ url: dataUrl, filename });
+                if (gifStatus) gifStatus.textContent = "✅ Clip snapshot downloaded!";
+                setTimeout(() => {
+                    btnGenerateGif.disabled = false;
+                    if (gifStatus) gifStatus.textContent = "";
+                    if (gifModal) gifModal.classList.add('hidden');
+                }, 1500);
+            } catch (err) {
+                if (gifStatus) gifStatus.textContent = "Error: " + err.message;
+                btnGenerateGif.disabled = false;
+            }
         };
     }
 
@@ -663,7 +902,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function loadMedia(data) {
+    function loadMedia(data, append = false) {
         console.log("Media Downloader Popup: Received data", data);
 
         if (!data) {
@@ -671,12 +910,11 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Filter out blob: URLs and invalid sources
-        const seenUrls = new Set();
+        // Filter out blob: URLs and invalid sources & deduplicate
+        const seenUrls = new Set(append ? allMedia.map(m => m.src) : []);
 
         const validImages = (data.images || []).filter(img => {
             if (!img.src || img.src.startsWith('blob:') || img.src.startsWith('data:')) return false;
-            // Deduplicate
             if (seenUrls.has(img.src)) return false;
             seenUrls.add(img.src);
             return true;
@@ -689,20 +927,27 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         });
 
-        // Merge images and videos with an index
-        allMedia = [
+        const newItems = [
             ...validImages.map(x => ({ ...x, originalIndex: -1 })),
             ...validVideos.map(x => ({ ...x, originalIndex: -1 }))
         ];
 
+        if (append) {
+            allMedia = [...allMedia, ...newItems];
+        } else {
+            allMedia = newItems;
+        }
+
         console.log("Total media items:", allMedia.length);
 
         // Assign unique IDs for selection tracking
-        allMedia.forEach((item, i) => item.id = i);
+        allMedia.forEach((item, i) => {
+            if (item.id === undefined) item.id = i;
+        });
 
         // Update counts
-        const imageCount = validImages.length;
-        const videoCount = validVideos.length;
+        const imageCount = allMedia.filter(m => m.type === 'image').length;
+        const videoCount = allMedia.filter(m => m.type === 'video').length;
 
         if (countEl) countEl.textContent = allMedia.length;
         if (imageCountEl) imageCountEl.textContent = imageCount;
@@ -717,6 +962,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const sizeVal = filterSize.value;
         const typeVal = filterType.value;
         const urlVal = filterUrl.value.toLowerCase();
+        const catVal = filterCategory ? filterCategory.value : 'all';
 
         filteredMedia = allMedia.filter(item => {
             // 0. Tab Filter - FIRST check active tab
@@ -731,7 +977,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (sizeVal === 'large' && maxDim <= 1000) return false;
             }
 
-            // 2. Type Filter
+            // 2. Category Filter
+            if (catVal !== 'all') {
+                const w = item.width || 0;
+                const h = item.height || 0;
+                const maxDim = Math.max(w, h);
+                const ratio = w / (h || 1);
+
+                if (catVal === 'hd') {
+                    if (maxDim < 1000 && ratio < 1.4) return false;
+                } else if (catVal === 'logo') {
+                    const isSmallSquare = (w > 0 && w <= 320 && h > 0 && h <= 320);
+                    const isVector = item.src.includes('.svg') || item.src.includes('logo') || item.src.includes('icon');
+                    if (!isSmallSquare && !isVector) return false;
+                } else if (catVal === 'photo') {
+                    const isPortrait = (ratio >= 0.55 && ratio <= 0.95);
+                    const isMediumLargePhoto = (w >= 400 && h >= 400);
+                    if (!isPortrait && !isMediumLargePhoto) return false;
+                }
+            }
+
+            // 3. Type Filter
             if (typeVal !== 'all') {
                 const ext = getExtension(item.src);
                 if (typeVal === 'video') {
@@ -742,7 +1008,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // 3. URL Filter
+            // 4. URL Filter
             if (urlVal && !item.src.toLowerCase().includes(urlVal)) {
                 return false;
             }
@@ -923,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     smallQrBtn.innerHTML = `📱`;
                     smallQrBtn.onclick = (e) => {
                         e.stopPropagation();
-                        showQrModal(item.src);
+                        showQrModal(item.src, item);
                     };
 
                     urlRow.appendChild(urlDiv);

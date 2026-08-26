@@ -180,36 +180,53 @@ if (window.mediaDownloaderInjected) {
             }
         }
 
-        // 1. Get Images (img tags) including srcset & Pinterest originals
-        document.querySelectorAll("img").forEach((img) => {
-            let src = img.currentSrc || img.src;
+        // 1. Get Images (img tags, picture sources, inputs)
+        document.querySelectorAll("img, picture source, source, input[type='image']").forEach((el) => {
+            let src = el.currentSrc || el.src;
             if (!src || src.includes('data:image/gif;base64')) {
-                src = img.dataset.src || img.dataset.lazy || img.dataset.original;
+                src = el.dataset.src || el.dataset.lazy || el.dataset.original || el.getAttribute('src');
             }
 
-            // Parse srcset attribute for high-res candidates
-            const srcset = img.getAttribute('srcset') || img.dataset.srcset;
+            const srcset = el.getAttribute('srcset') || el.dataset.srcset;
             if (srcset) {
                 const candidates = srcset.split(',').map(s => s.trim().split(' ')[0]).filter(Boolean);
                 candidates.forEach(cUrl => addImage(cUrl, 0, 0));
             }
 
-            // Pinterest specific: convert thumbnails to high-res originals
             if (src && src.includes('pinimg.com')) {
                 const origUrl = src.replace(/\/(136x137|236x|474x|564x|736x)\//, '/originals/');
                 addImage(origUrl, 0, 0);
             }
 
             if (src && src !== '') {
-                const w = img.naturalWidth || img.width;
-                const h = img.naturalHeight || img.height;
-                if (w > 1 || h > 1) {
-                    addImage(src, w, h);
+                const w = el.naturalWidth || el.width || 0;
+                const h = el.naturalHeight || el.height || 0;
+                addImage(src, w, h);
+            }
+        });
+
+        // 2. Get SVG <image> elements
+        document.querySelectorAll("image").forEach(img => {
+            const href = img.getAttribute('href') || img.getAttribute('xlink:href');
+            if (href) addImage(href, 0, 0);
+        });
+
+        // 3. Get Anchor Links to Images & Videos (<a href="...">)
+        document.querySelectorAll("a[href]").forEach(a => {
+            const href = a.getAttribute('href');
+            if (!href) return;
+            const match = href.match(/\.(jpg|jpeg|png|webp|gif|svg|mp4|webm|m3u8|mov)(\?.*)?$/i);
+            if (match) {
+                const ext = match[1].toLowerCase();
+                if (['mp4', 'webm', 'm3u8', 'mov'].includes(ext)) {
+                    addVideo(href, 0, 0);
+                } else {
+                    addImage(href, 0, 0);
                 }
             }
         });
 
-        // 2. Get Background Images
+        // 4. Get Background Images (Computed Styles)
         document.querySelectorAll("*").forEach((el) => {
             try {
                 const style = window.getComputedStyle(el);
@@ -235,7 +252,13 @@ if (window.mediaDownloaderInjected) {
             } catch (e) {}
         });
 
-        // 3. Get Video Meta Tags & OpenGraph streams (Pinterest / Dailymotion / Twitter)
+        // 5. Get Preload / Meta Tags (og:image, og:video)
+        document.querySelectorAll('link[rel="preload"][as="image"], link[rel="image_src"], meta[property="og:image"], meta[property="twitter:image"]').forEach(link => {
+            const href = link.getAttribute('href') || link.getAttribute('content');
+            if (href) addImage(href, 0, 0);
+        });
+
+        // 6. Get Video Meta Tags & OpenGraph streams (Pinterest / Dailymotion / Twitter)
         document.querySelectorAll('meta[property="og:video"], meta[property="og:video:secure_url"], meta[name="twitter:player:stream"]').forEach(meta => {
             const content = meta.getAttribute('content');
             if (content && content.startsWith('http')) {
@@ -243,7 +266,7 @@ if (window.mediaDownloaderInjected) {
             }
         });
 
-        // 4. Get Standard & Advanced Videos (Scripts, JSON-LD, Dailymotion CDNs)
+        // 7. Get Standard & Advanced Videos
         document.querySelectorAll("video").forEach((video) => {
             let src = video.src || video.currentSrc;
             if (src) {
@@ -259,6 +282,25 @@ if (window.mediaDownloaderInjected) {
         const advancedVideos = findVideos();
         advancedVideos.forEach(url => {
             addVideo(url, 0, 0);
+        });
+
+        // 8. Deep Script Search for Image URLs
+        document.querySelectorAll("script").forEach(script => {
+            const content = script.textContent;
+            if (!content || content.length < 20) return;
+
+            const imgRegex = /https?:\/\/[^"'\s\\]+\.(jpg|jpeg|png|webp)(?:\?[^"'\s\\]+)?/gi;
+            const imgMatches = content.match(imgRegex);
+            if (imgMatches) {
+                imgMatches.forEach(m => {
+                    const cleanUrl = m.replace(/\\u002F/g, '/');
+                    if (cleanUrl.includes('pinimg.com')) {
+                        const origUrl = cleanUrl.replace(/\/(136x137|236x|474x|564x|736x)\//, '/originals/');
+                        addImage(origUrl, 0, 0);
+                    }
+                    addImage(cleanUrl, 0, 0);
+                });
+            }
         });
 
         const ogTitle = document.querySelector('meta[property="og:title"]')?.content;
