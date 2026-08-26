@@ -207,8 +207,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnDownload) btnDownload.onclick = downloadSelected;
 
     // Header buttons
+    const btnWebsite = document.getElementById('btn-website');
     const btnReset = document.getElementById('btn-reset');
     const btnClose = document.getElementById('btn-close');
+
+    if (btnWebsite) {
+        btnWebsite.onclick = (e) => {
+            e.preventDefault();
+            if (chrome.tabs && chrome.tabs.create) {
+                chrome.tabs.create({ url: 'https://witmediadownloader.vercel.app/' });
+            } else {
+                window.open('https://witmediadownloader.vercel.app/', '_blank');
+            }
+        };
+    }
 
     if (btnReset) {
         btnReset.onclick = () => {

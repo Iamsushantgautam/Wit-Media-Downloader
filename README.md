@@ -1,6 +1,10 @@
 # 🖼️ Wit Media Downloader & BG Remover
 
+[![Live Web App](https://img.shields.io/badge/🌐_Live_Web_App-witmediadownloader.vercel.app-6366f1?style=for-the-badge&logo=vercel)](https://witmediadownloader.vercel.app/)
+
 A powerful, high-performance Chrome Extension to **detect, scrape, convert, and download images & videos** from any website, featuring a built-in **AI Background Remover** and **M3U8 HLS to MP4 Converter**.
+
+🌐 **Live Web Application**: [https://witmediadownloader.vercel.app/](https://witmediadownloader.vercel.app/)
 
 ---
 

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff3f7f"/>
+      <stop offset="48%" stop-color="#d91bb5"/>
+      <stop offset="100%" stop-color="#7137ef"/>
+    </linearGradient>
+
+    <radialGradient id="disc" cx="48%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".16"/>
+      <stop offset="72%" stop-color="#f5e9ff" stop-opacity=".10"/>
+      <stop offset="100%" stop-color="#bca8e6" stop-opacity=".22"/>
+    </radialGradient>
+
+    <linearGradient id="ring" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#f8fbff"/>
+      <stop offset="100%" stop-color="#dce3ef"/>
+    </linearGradient>
+
+    <linearGradient id="arrow" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e8edf5"/>
+    </linearGradient>
+
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
+      <feOffset dx="7" dy="10" result="off"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope=".28"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded gradient app tile -->
+  <rect x="42" y="42" width="940" height="940" rx="175" fill="url(#bg)"/>
+
+  <!-- Subtle tile highlight -->
+  <path d="M80 230 C130 105 225 70 365 70 H810 C900 70 950 120 950 205"
+        fill="none" stroke="#ffb5dc" stroke-opacity=".28" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- Glass disc shadow -->
+  <circle cx="512" cy="512" r="505" fill="#3b246d" opacity=".28" filter="url(#soft)"/>
+
+  <!-- Large glass disc -->
+  <circle cx="512" cy="512" r="495" fill="url(#disc)" stroke="#e8d9f4" stroke-opacity=".72" stroke-width="5"/>
+  <circle cx="512" cy="512" r="468" fill="none" stroke="#ffffff" stroke-opacity=".20" stroke-width="13"/>
+
+  <!-- Main white circular ring -->
+  <circle cx="512" cy="512" r="374" fill="none" stroke="#aeb4c7" stroke-opacity=".55" stroke-width="42"/>
+  <circle cx="512" cy="512" r="361" fill="none" stroke="url(#ring)" stroke-width="58"/>
+
+  <!-- Inner magenta/purple face -->
+  <circle cx="512" cy="512" r="321" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="321" fill="none" stroke="#ffffff" stroke-opacity=".10" stroke-width="4"/>
+
+  <!-- Inner glass sheen -->
+  <path d="M285 365 C350 270 448 228 555 232 C662 236 742 283 790 351"
+        fill="none" stroke="#ffb7e1" stroke-opacity=".16" stroke-width="25" stroke-linecap="round"/>
+
+  <!-- Download arrow shadow -->
+  <path d="M555 282 H445 Q427 282 427 300 V458 H355 Q331 458 318 478 Q306 498 321 519 L468 710 Q488 736 512 736 Q536 736 556 710 L703 519 Q718 498 706 478 Q693 458 669 458 H597 V300 Q597 282 579 282 Z"
+        fill="#5d3b8d" opacity=".30" transform="translate(9 12)" filter="url(#soft)"/>
+
+  <!-- Download arrow -->
+  <path d="M555 282 H445 Q427 282 427 300 V458 H355 Q331 458 318 478 Q306 498 321 519 L468 710 Q488 736 512 736 Q536 736 556 710 L703 519 Q718 498 706 478 Q693 458 669 458 H597 V300 Q597 282 579 282 Z"
+        fill="url(#arrow)" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Arrow highlight -->
+  <path d="M449 306 H548" stroke="#ffffff" stroke-opacity=".75" stroke-width="9" stroke-linecap="round"/>
+</svg>
