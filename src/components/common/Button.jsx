@@ -16,6 +16,7 @@ export function Button({
   icon = null,
   ariaLabel,
   className = '',
+  style = {},
   ...props
 }) {
   // Variant styles map to design tokens
@@ -23,33 +24,34 @@ export function Button({
     switch (variant) {
       case 'primary':
         return {
-          backgroundColor: 'var(--color-surface-strong)',
-          color: 'var(--color-text-on-brand)',
-          border: '1px solid var(--color-surface-strong)',
+          backgroundColor: '#2563eb',
+          color: '#ffffff',
+          border: '1px solid #2563eb',
+          boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
         };
       case 'secondary':
         return {
-          backgroundColor: 'var(--color-surface-raised)',
-          color: 'var(--color-text-primary)',
-          border: '1px solid var(--color-border-default)',
+          backgroundColor: '#f1f5f9',
+          color: '#0f172a',
+          border: '1px solid #cbd5e1',
         };
       case 'outline':
         return {
-          backgroundColor: 'var(--color-surface-muted)',
-          color: 'var(--color-text-primary)',
-          border: '1px solid var(--color-border-default)',
+          backgroundColor: '#ffffff',
+          color: '#334155',
+          border: '1px solid #cbd5e1',
         };
       case 'dark':
         return {
-          backgroundColor: 'var(--color-surface-base)',
-          color: 'var(--color-text-on-dark)',
-          border: '1px solid var(--color-surface-base)',
+          backgroundColor: '#0f172a',
+          color: '#ffffff',
+          border: '1px solid #0f172a',
         };
       case 'success':
         return {
-          backgroundColor: 'var(--color-status-success)',
+          backgroundColor: '#16a34a',
           color: '#ffffff',
-          border: '1px solid var(--color-status-success)',
+          border: '1px solid #16a34a',
         };
       default:
         return {};
@@ -60,25 +62,25 @@ export function Button({
     switch (size) {
       case 'sm':
         return {
-          padding: 'var(--space-2) var(--space-5)',
-          fontSize: 'var(--font-size-sm)',
-          height: '32px',
-          borderRadius: 'var(--radius-xs)',
+          padding: '6px 12px',
+          fontSize: '13px',
+          height: '34px',
+          borderRadius: '6px',
         };
       case 'lg':
         return {
-          padding: 'var(--space-6) var(--space-12)',
-          fontSize: 'var(--font-size-xl)',
-          height: '52px',
-          borderRadius: 'var(--radius-md)',
+          padding: '12px 24px',
+          fontSize: '16px',
+          height: '48px',
+          borderRadius: '10px',
         };
       case 'md':
       default:
         return {
-          padding: 'var(--space-4) var(--space-8)',
-          fontSize: 'var(--font-size-md)',
+          padding: '10px 18px',
+          fontSize: '14px',
           height: '42px',
-          borderRadius: 'var(--radius-sm)',
+          borderRadius: '8px',
         };
     }
   };
@@ -89,26 +91,27 @@ export function Button({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 'var(--space-3)',
-    fontWeight: 'var(--font-weight-semibold)',
+    gap: '8px',
+    fontWeight: '600',
     cursor: isDisabled || isLoading ? 'not-allowed' : 'pointer',
     opacity: isDisabled ? 0.55 : 1,
     width: fullWidth ? '100%' : 'auto',
     userSelect: 'none',
-    boxShadow: 'none',
-    transition: 'none',
+    transition: 'all 0.18s ease-in-out',
+    outline: 'none',
+    ...style,
   };
 
   return (
     <button
       type={type}
-      style={buttonStyle}
       onClick={onClick}
       disabled={isDisabled || isLoading}
       aria-label={ariaLabel}
       aria-busy={isLoading}
-      className={`vdp-button ${className}`}
+      className={`vdp-button vdp-button-${variant} vdp-button-${size} ${className}`}
       {...props}
+      style={buttonStyle}
     >
       {isLoading ? (
         <>
@@ -124,7 +127,7 @@ export function Button({
             }}
             aria-hidden="true"
           />
-          <span>Processing...</span>
+          <span>{children || 'Processing...'}</span>
         </>
       ) : (
         <>

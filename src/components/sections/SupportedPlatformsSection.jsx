@@ -192,7 +192,6 @@ export function SupportedPlatformsSection({ onSelectPlatform }) {
                 size="md"
                 fullWidth
                 onClick={() => onSelectPlatform(p.sampleUrl)}
-                icon={<BoltIcon size={16} color="#ffffff" />}
               >
                 Test {p.name} Downloader
               </Button>

@@ -11,12 +11,15 @@ import { FAQSection } from './components/sections/FAQSection';
 import { Card } from './components/common/Card';
 import { Button } from './components/common/Button';
 import { Badge } from './components/common/Badge';
+import { ZipDownloadButton } from './components/common/ZipDownloadButton';
+import { GITHUB_REPO_URL } from './data/mockData';
+import { triggerZipDownload } from './utils/zipDownloader';
 
 export default function App() {
   const [showExtensionModal, setShowExtensionModal] = useState(false);
 
-  const handleSelectPlatformFromGrid = (sampleUrl) => {
-    // Scroll to top downloader section and paste link
+  const handleSelectPlatformFromGrid = () => {
+    // Scroll to top downloader section
     const el = document.getElementById('downloader');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
@@ -104,7 +107,16 @@ export default function App() {
                 HOW TO INSTALL (DEVELOPER MODE):
               </span>
               <ol style={{ paddingLeft: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-primary)' }}>
-                <li>Download <code>Wit-Media-Downloader-main.zip</code> using the button below and extract the ZIP file.</li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => triggerZipDownload()}
+                    style={{ background: 'none', border: 'none', color: 'var(--color-surface-strong)', fontWeight: 'bold', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}
+                  >
+                    Click here to Download the Extension ZIP
+                  </button>{' '}
+                  and extract the folder on your computer.
+                </li>
                 <li>Open Chrome browser and navigate to <code>chrome://extensions</code>.</li>
                 <li>Enable <strong>Developer Mode</strong> in the top right toggle switch.</li>
                 <li>Click <strong>Load unpacked</strong> and select the extracted project directory.</li>
@@ -115,25 +127,15 @@ export default function App() {
               <Button variant="outline" onClick={() => setShowExtensionModal(false)}>
                 Close
               </Button>
-              <a
-                href="/Wit-Media-Downloader-main.zip"
-                download="Wit-Media-Downloader-main.zip"
-                style={{ textDecoration: 'none' }}
+              <ZipDownloadButton variant="primary">
+                Download Extension ZIP
+              </ZipDownloadButton>
+              <Button
+                variant="outline"
+                onClick={() => window.open(GITHUB_REPO_URL, '_blank')}
               >
-                <Button variant="primary" icon={<span aria-hidden="true">📦</span>}>
-                  Download Extension ZIP
-                </Button>
-              </a>
-              <a
-                href="https://github.com/Iamsushantgautam/Wit-Media-Downloader.git"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ textDecoration: 'none' }}
-              >
-                <Button variant="outline" icon={<span aria-hidden="true">🌐</span>}>
-                  GitHub Repository
-                </Button>
-              </a>
+                GitHub Repo
+              </Button>
             </div>
           </Card>
         </div>

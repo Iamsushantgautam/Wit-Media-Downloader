@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
+import { ZipDownloadButton } from '../common/ZipDownloadButton';
 import { HOW_IT_WORKS_STEPS } from '../../data/mockData';
 
 /**
@@ -17,7 +18,7 @@ export function HowItWorksSection() {
           </Badge>
           <h2 className="section-title">How To Download Media</h2>
           <p className="section-subtitle">
-            Downloading your favorite videos and converting to MP3 audio is fast, seamless, and requires zero technical skills.
+            Downloading your favorite videos seamlessly, and requires zero technical skills.
           </p>
         </div>
 
@@ -27,6 +28,7 @@ export function HowItWorksSection() {
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
             gap: 'var(--space-8)',
+            marginBottom: 'var(--space-12)',
           }}
         >
           {HOW_IT_WORKS_STEPS.map((item) => (
@@ -58,6 +60,13 @@ export function HowItWorksSection() {
               </p>
             </Card>
           ))}
+        </div>
+
+        {/* Action Button */}
+        <div style={{ textAlign: 'center' }}>
+          <ZipDownloadButton size="lg">
+            Download Chrome Extension ZIP
+          </ZipDownloadButton>
         </div>
       </div>
     </section>

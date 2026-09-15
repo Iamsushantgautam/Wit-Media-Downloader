@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { UrlInputForm } from '../downloader/UrlInputForm';
 import { ExtractionResults } from '../downloader/ExtractionResults';
-import { DownloadProgress } from '../downloader/DownloadProgress';
 import { PLATFORMS } from '../../data/mockData';
 import { Badge } from '../common/Badge';
+import { ZipDownloadButton } from '../common/ZipDownloadButton';
 import { PinterestIcon, DailymotionIcon, M3u8Icon } from '../common/PlatformIcons';
-import { extractMediaFromUrl } from '../../utils/mediaExtractor';
+import { extractMediaFromUrl, extractMediaFromUrlAsync } from '../../utils/mediaExtractor';
 
 /**
  * HeroSection Component - Video Downloader Plus
@@ -14,27 +14,32 @@ import { extractMediaFromUrl } from '../../utils/mediaExtractor';
 export function HeroSection({ onExtensionClick }) {
   const [isLoading, setIsLoading] = useState(false);
   const [extractedMedia, setExtractedMedia] = useState(null);
-  const [activeDownload, setActiveDownload] = useState(null);
 
-  const handleExtractMedia = (url) => {
+  const handleExtractMedia = async (url) => {
     setIsLoading(true);
     setExtractedMedia(null);
 
-    // Dynamic real extraction processing
-    setTimeout(() => {
-      setIsLoading(false);
-      const parsedPayload = extractMediaFromUrl(url);
-      setExtractedMedia(parsedPayload);
-    }, 600);
-  };
+    let htmlContent = '';
+    try {
+      const resp = await fetch('/api/media/inspect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      }).catch(() => null);
 
-  const handleStartDownload = (title, quality, format, size) => {
-    setActiveDownload({ title, quality, format, size });
-    // Scroll progress into view
-    setTimeout(() => {
-      const el = document.getElementById('active-download-anchor');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
+      if (resp && resp.ok) {
+        const data = await resp.json();
+        if (data && data.success && data.media) {
+          htmlContent = data.html || '';
+        }
+      }
+    } catch (e) {
+      console.warn('Backend inspect unavailable, falling back to client extraction:', e);
+    }
+
+    const parsedPayload = await extractMediaFromUrlAsync(url, htmlContent);
+    setExtractedMedia(parsedPayload);
+    setIsLoading(false);
   };
 
   return (
@@ -47,7 +52,7 @@ export function HeroSection({ onExtensionClick }) {
         paddingBottom: 'var(--space-24)',
       }}
     >
-      <div className="container-narrow" style={{ textAlign: 'center' }}>
+      <div className="container-narrow" style={{ textAlign: 'center', maxWidth: '1060px' }}>
         {/* Top Announcement Tag */}
         <div style={{ display: 'inline-block', marginBottom: 'var(--space-6)' }}>
           <Badge variant="brand" size="md" icon={<img src="/icons.svg" alt="Wit Media Downloader Logo" style={{ width: '18px', height: '18px', objectFit: 'contain' }} />}>
@@ -75,27 +80,24 @@ export function HeroSection({ onExtensionClick }) {
           style={{
             fontSize: 'var(--font-size-2xl)',
             color: 'var(--color-text-secondary)',
-            marginBottom: 'var(--space-12)',
+            marginBottom: 'var(--space-6)',
             lineHeight: '1.5',
             maxWidth: '680px',
             marginInline: 'auto',
           }}
         >
-          Paste any link from Pinterest, Dailymotion, or M3U8 HLS stream URL to convert and download HD videos and MP3 audio in seconds.
+          Paste any link from Pinterest, Dailymotion, or M3U8 HLS stream URL to extract and download HD videos in seconds.
         </p>
 
-        {/* Input Form Box */}
-        <div
-          style={{
-            backgroundColor: 'var(--color-surface-raised)',
-            padding: 'var(--space-8)',
-            borderRadius: 'var(--radius-lg)',
-            border: '1px solid var(--color-border-default)',
-            textAlign: 'left',
-          }}
-        >
-          <UrlInputForm onExtract={handleExtractMedia} isLoading={isLoading} />
+        {/* Quick ZIP Download Action */}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-4)', marginBottom: 'var(--space-8)', flexWrap: 'wrap' }}>
+          <ZipDownloadButton size="md">
+            Download Chrome Extension (ZIP)
+          </ZipDownloadButton>
         </div>
+
+        {/* Input Form */}
+        <UrlInputForm onExtract={handleExtractMedia} isLoading={isLoading} />
 
         {/* Supported Platforms Icons Bar */}
         <div
@@ -136,16 +138,9 @@ export function HeroSection({ onExtensionClick }) {
           })}
         </div>
 
-        {/* Download Progress Anchor */}
-        <div id="active-download-anchor">
-          {activeDownload && (
-            <DownloadProgress downloadInfo={activeDownload} onClose={() => setActiveDownload(null)} />
-          )}
-        </div>
-
         {/* Media Extraction Result Panel */}
         {extractedMedia && (
-          <ExtractionResults media={extractedMedia} onStartDownload={handleStartDownload} />
+          <ExtractionResults media={extractedMedia} />
         )}
       </div>
     </section>

@@ -2,7 +2,8 @@ import React from 'react';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
-import { EXTENSION_CHECKLIST } from '../../data/mockData';
+import { ZipDownloadButton } from '../common/ZipDownloadButton';
+import { EXTENSION_CHECKLIST, GITHUB_REPO_URL } from '../../data/mockData';
 
 /**
  * ExtensionBannerSection Component - Video Downloader Plus
@@ -50,41 +51,27 @@ export function ExtensionBannerSection({ onInstallClick }) {
               </p>
 
               <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-                <a
-                  href="/Wit-Media-Downloader-main.zip"
-                  download="Wit-Media-Downloader-main.zip"
-                  style={{ textDecoration: 'none' }}
+                <ZipDownloadButton size="lg">
+                  Download Extension ZIP
+                </ZipDownloadButton>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => window.open(GITHUB_REPO_URL, '_blank')}
                 >
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    icon={<span aria-hidden="true">📦</span>}
-                  >
-                    Download Extension ZIP
-                  </Button>
-                </a>
-
-                <a
-                  href="https://github.com/Iamsushantgautam/Wit-Media-Downloader.git"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ textDecoration: 'none' }}
-                >
-                  <Button variant="outline" size="lg" icon={<span aria-hidden="true">🌐</span>}>
-                    View GitHub Source
-                  </Button>
-                </a>
+                  View GitHub Source
+                </Button>
               </div>
             </div>
 
             {/* Step-by-Step Chrome Installation Card */}
             <Card variant="accent" padding="md">
               <h3 style={{ color: 'var(--color-surface-strong)', fontSize: 'var(--font-size-xl)', marginBottom: 'var(--space-4)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <span>🧩</span> Steps to Add Extension to Chrome
+                Steps to Add Extension to Chrome
               </h3>
               <ol style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', padding: 0, margin: 0 }}>
                 {[
-                  { step: '1', title: 'Download & Extract ZIP', desc: 'Click Download Extension ZIP above and unzip the file to a folder.' },
+                  { step: '1', title: 'Get Repository Source', desc: 'Download or clone the project repository from GitHub and extract the folder.' },
                   { step: '2', title: 'Open Chrome Extensions', desc: 'Open Chrome and type chrome://extensions into the address bar.' },
                   { step: '3', title: 'Enable Developer Mode', desc: 'Turn ON the Developer mode toggle switch in the top-right corner.' },
                   { step: '4', title: 'Load Unpacked Extension', desc: 'Click Load unpacked and select the extracted folder to activate.' },

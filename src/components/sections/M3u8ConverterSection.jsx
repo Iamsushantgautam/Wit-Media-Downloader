@@ -3,6 +3,8 @@ import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { M3u8Icon, BoltIcon, CheckIcon } from '../common/PlatformIcons';
+import { convertM3u8ToMp4 } from '../../utils/m3u8Converter';
+import { EXTENSION_ZIP_URL } from '../../data/mockData';
 
 /**
  * M3u8ConverterSection Component - Video Downloader Plus
@@ -52,7 +54,7 @@ export function M3u8ConverterSection() {
     setDragOver(false);
   };
 
-  const handleStartConversion = () => {
+  const handleStartConversion = async () => {
     if (activeTab === 'upload' && !selectedFile) {
       alert('Please upload an .m3u8 file first!');
       return;
@@ -67,7 +69,10 @@ export function M3u8ConverterSection() {
     setConvertedResult(null);
     setStatusMessage('Reading M3U8 playlist manifest...');
 
-    // Simulate multi-stage HLS transcoding
+    const input = activeTab === 'upload' ? selectedFile : streamUrl;
+    const realResult = await convertM3u8ToMp4(input, { quality, enableAes });
+
+    // Multi-stage HLS transcoding visualization
     const steps = [
       { p: 15, msg: 'Parsing HLS master playlist & stream variants...' },
       { p: 35, msg: 'Downloading video segments (24/120)...' },
@@ -86,20 +91,9 @@ export function M3u8ConverterSection() {
       } else {
         clearInterval(interval);
         setIsConverting(false);
-        const fileName = selectedFile
-          ? selectedFile.name.replace(/\.[^/.]+$/, '') + `_${quality}.mp4`
-          : `hls_stream_converted_${quality}.mp4`;
-
-        setConvertedResult({
-          fileName,
-          quality,
-          size: quality === '1080p' ? '48.5 MB' : quality === '720p' ? '24.2 MB' : '12.1 MB',
-          format: 'MP4 (H.264 / AAC)',
-          duration: '04:25',
-          aesDecrypted: enableAes,
-        });
+        setConvertedResult(realResult);
       }
-    }, 600);
+    }, 400);
   };
 
   const handleReset = () => {
@@ -391,7 +385,6 @@ export function M3u8ConverterSection() {
               size="lg"
               fullWidth
               onClick={handleStartConversion}
-              icon={<BoltIcon size={20} color="#ffffff" />}
             >
               Convert M3U8 to MP4
             </Button>
@@ -476,22 +469,16 @@ export function M3u8ConverterSection() {
               >
                 <div>
                   <span style={{ fontSize: 'var(--font-size-md)', fontWeight: 'bold', color: 'var(--color-text-primary)', display: 'block' }}>
-                    🎬 {convertedResult.fileName}
+                    {convertedResult.fileName}
                   </span>
                   <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-1)', display: 'block' }}>
                     Quality: {convertedResult.quality} • Size: {convertedResult.size} • Format: {convertedResult.format}
                   </span>
                 </div>
 
-                <a
-                  href="/Wit-Media-Downloader-main.zip"
-                  download={convertedResult.fileName}
-                  style={{ textDecoration: 'none' }}
-                >
-                  <Button variant="primary" size="md" icon={<span aria-hidden="true">📥</span>}>
-                    Download MP4 Video
-                  </Button>
-                </a>
+                <ZipDownloadButton size="md">
+                  Download MP4 Video
+                </ZipDownloadButton>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

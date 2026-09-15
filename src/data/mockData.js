@@ -1,5 +1,8 @@
 // Video Downloader Plus - Platform & Media Data
 
+export const EXTENSION_ZIP_URL = 'https://github.com/Iamsushantgautam/Wit-Media-Downloader/archive/refs/heads/main.zip';
+export const GITHUB_REPO_URL = 'https://github.com/Iamsushantgautam/Wit-Media-Downloader.git';
+
 export const PLATFORMS = [
   {
     id: 'pinterest',
@@ -8,7 +11,6 @@ export const PLATFORMS = [
     icon: '📌',
     badgeText: 'Pins & Idea Pins',
     formats: ['Video Pins MP4', 'HD Images', 'GIF Pins', 'Cover Art'],
-    sampleUrl: 'https://www.pinterest.com/pin/123456789012345678/',
     color: '#BD081C'
   },
   {
@@ -30,6 +32,15 @@ export const PLATFORMS = [
     formats: ['AES-128 Decrypted MP4', 'fMP4 Segment Stitching', 'HLS Stream MP4', 'Audio Track'],
     sampleUrl: 'https://example.com/live/stream.m3u8',
     color: '#3867FF'
+  },
+  {
+    id: 'any-video',
+    name: 'Any Video',
+    domain: 'any-video',
+    icon: '📺',
+    badgeText: '1080p HD Video',
+    formats: ['1080p Full HD MP4', '720p HD MP4', '480p SD MP4', 'Audio MP3'],
+    color: '#FF9900'
   }
 ];
 
@@ -200,6 +211,6 @@ export const FAQS = [
   {
     id: 'faq-4',
     question: 'How do I install the Chrome Extension?',
-    answer: 'You can install the Wit Media Downloader extension directly from the Chrome Web Store or download the unpacked extension package from our extension section.'
+    answer: 'Click the "Download Extension ZIP" button anywhere on the page to download the ZIP file directly. Then unpack the folder and load it into chrome://extensions using Developer Mode.'
   }
 ];

@@ -1,4 +1,6 @@
 import React from 'react';
+import { GITHUB_REPO_URL } from '../../data/mockData';
+import { triggerZipDownload } from '../../utils/zipDownloader';
 
 /**
  * Footer Component - Video Downloader Plus
@@ -69,21 +71,67 @@ export function Footer() {
             </h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
               <li>
-                <a
-                  href="/Wit-Media-Downloader-main.zip"
-                  download="Wit-Media-Downloader-main.zip"
-                  style={{ color: 'var(--color-surface-strong)', fontWeight: 'bold', fontSize: 'var(--font-size-md)', textDecoration: 'none' }}
+                <button
+                  type="button"
+                  onClick={() => triggerZipDownload()}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#22c55e',
+                    fontSize: 'var(--font-size-md)',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                    padding: 0,
+                    textAlign: 'left',
+                  }}
                 >
-                  📦 Download Extension ZIP
+                  Download Extension (ZIP)
+                </button>
+              </li>
+              <li>
+                <a href="#chrome-extension" style={{ color: '#a3a3a3', fontSize: 'var(--font-size-md)', textDecoration: 'none' }}>
+                  Chrome Extension Guide
                 </a>
               </li>
-              {['Chrome Extension Guide', 'Edge Extension', 'Firefox Add-on', 'API Documentation', 'System Status', 'GitHub Repository'].map((item) => (
-                <li key={item}>
-                  <a href="https://github.com/Iamsushantgautam/Wit-Media-Downloader.git" target="_blank" rel="noopener noreferrer" style={{ color: '#a3a3a3', fontSize: 'var(--font-size-md)', textDecoration: 'none' }}>
-                    {item}
-                  </a>
-                </li>
-              ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => window.open(GITHUB_REPO_URL, '_blank')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#a3a3a3',
+                    fontSize: 'var(--font-size-md)',
+                    cursor: 'pointer',
+                    padding: 0,
+                    textAlign: 'left',
+                  }}
+                >
+                  GitHub Repository
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => window.open(GITHUB_REPO_URL, '_blank')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#a3a3a3',
+                    fontSize: 'var(--font-size-md)',
+                    cursor: 'pointer',
+                    padding: 0,
+                    textAlign: 'left',
+                  }}
+                >
+                  API Documentation
+                </button>
+              </li>
+              <li>
+                <a href="#" style={{ color: '#a3a3a3', fontSize: 'var(--font-size-md)', textDecoration: 'none' }}>
+                  System Status
+                </a>
+              </li>
             </ul>
           </div>
 

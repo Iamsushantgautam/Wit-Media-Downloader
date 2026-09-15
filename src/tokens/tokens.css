@@ -81,17 +81,3 @@
   --motion-duration-normal: 500ms;
 }
 
-/* Global Reset for Shadow & Hover Visual Effects per explicit user instruction */
-*, *::before, *::after {
-  box-shadow: none !important;
-  text-shadow: none !important;
-  filter: none !important;
-  backdrop-filter: none !important;
-}
-
-/* Disable Hover Animations/Transforms/Elevations */
-*:hover {
-  transform: none !important;
-  box-shadow: none !important;
-  filter: none !important;
-}

@@ -3,6 +3,12 @@
  * Parses HTML, CSS, Metadata, Inline Scripts/JSON, HLS M3U8 Playlists, and Pinterest/Dailymotion Media.
  */
 
+import { fetchPinterestMedia } from './pinterestFetcher.js';
+import { extractDailymotionMedia } from './dailymotionFetcher.js';
+import { parseM3u8MasterPlaylist } from './m3u8Converter.js';
+
+export { parseM3u8MasterPlaylist };
+
 // Helper: Resolve relative URLs against base URL
 export function resolveUrl(urlStr, baseUrl) {
   if (!urlStr || typeof urlStr !== 'string') return null;
@@ -149,16 +155,12 @@ export function scanHtmlForMedia(htmlContent, baseUrl) {
     // SPECIALIZED HANDLERS: Pinterest /originals/ & Dailymotion
     // -------------------------------------------------------------
     if (baseUrl && (baseUrl.includes('pinterest.com') || baseUrl.includes('pin/'))) {
-      const pinIdMatch = baseUrl.match(/pin\/(\d+)/i) || baseUrl.match(/(\d{8,})/);
-      if (pinIdMatch) {
-        const pinId = pinIdMatch[1];
-        const subFolder = `${pinId.slice(0, 2)}/${pinId.slice(2, 4)}/${pinId.slice(4, 6)}`;
-        const originalImg = `https://i.pinimg.com/originals/${subFolder}/${pinId}.jpg`;
-        const video1080p = `https://v1.pinimg.com/videos/mc/720p/${subFolder}/${pinId}.mp4`;
-
-        addCandidate(originalImg, { layer: 'Pinterest Original Engine', quality: '1080x1920 (Original Uncompressed Cover)', filename: `pinterest_${pinId}_original.jpg` });
-        addCandidate(video1080p, { layer: 'Pinterest Video Engine', quality: '1080p Full HD Video Pin', filename: `pinterest_${pinId}_1080p.mp4` });
-      }
+      const pinRes = fetchPinterestMedia(baseUrl, htmlContent);
+      pinRes.images.forEach(img => addCandidate(img, { layer: 'Pinterest Original Engine', quality: 'Original Uncompressed Cover' }));
+      pinRes.videos.forEach(vid => addCandidate(vid, { layer: 'Pinterest Video Engine', quality: '1080p Full HD Video Pin' }));
+    } else if (baseUrl && (baseUrl.includes('dailymotion.com') || baseUrl.includes('dai.ly'))) {
+      const dmRes = extractDailymotionMedia(htmlContent, baseUrl);
+      dmRes.videos.forEach(vid => addCandidate(vid, { layer: 'Dailymotion Stream Engine', quality: 'Dailymotion HD Stream' }));
     }
 
   } catch (err) {
@@ -166,42 +168,4 @@ export function scanHtmlForMedia(htmlContent, baseUrl) {
   }
 
   return Array.from(discoveredMap.values());
-}
-
-/**
- * Parse M3U8 Master Playlist text into multi-resolution stream variants.
- */
-export function parseM3u8MasterPlaylist(m3u8Text, baseUrl) {
-  const streams = [];
-  if (!m3u8Text || !m3u8Text.includes('#EXTM3U')) return streams;
-
-  const lines = m3u8Text.split(/\r?\n/);
-  let currentResolution = null;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-
-    if (line.startsWith('#EXT-X-STREAM-INF')) {
-      const resMatch = line.match(/RESOLUTION=(\d+x\d+)/i);
-      if (resMatch) {
-        currentResolution = resMatch[1];
-      } else {
-        const bwMatch = line.match(/BANDWIDTH=(\d+)/i);
-        currentResolution = bwMatch ? `${Math.round(parseInt(bwMatch[1], 10) / 1000)}k` : 'HD Stream';
-      }
-    } else if (line && !line.startsWith('#')) {
-      const streamUrl = resolveUrl(line, baseUrl);
-      if (streamUrl) {
-        streams.push({
-          quality: currentResolution || 'Original Quality',
-          format: 'MP4 (fMP4 Stitched)',
-          url: streamUrl,
-          filename: `hls_stream_${currentResolution || 'hd'}.mp4`,
-        });
-      }
-      currentResolution = null;
-    }
-  }
-
-  return streams;
 }

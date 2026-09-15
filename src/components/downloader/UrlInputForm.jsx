@@ -126,7 +126,6 @@ export function UrlInputForm({ onExtract, isLoading }) {
           size="md"
           type="button"
           onClick={handlePaste}
-          icon={<span aria-hidden="true">📋</span>}
           ariaLabel="Paste URL from clipboard"
         >
           Paste
@@ -137,7 +136,6 @@ export function UrlInputForm({ onExtract, isLoading }) {
           size="md"
           type="submit"
           isLoading={isLoading}
-          icon={<span aria-hidden="true">⚡</span>}
           ariaLabel="Download media button"
         >
           Download

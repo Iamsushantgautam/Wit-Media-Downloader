@@ -173,6 +173,7 @@ const server = http.createServer(async (req, res) => {
             success: true,
             page: { title: pageTitle, url: targetUrl },
             media: mediaList,
+            html: html,
           })
         );
       } catch (err) {
