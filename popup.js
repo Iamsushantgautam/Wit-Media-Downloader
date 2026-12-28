@@ -1059,13 +1059,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     const isSelected = selectedIndices.has(item.id);
                     const card = document.createElement("div");
                     card.className = `media-card ${isSelected ? 'selected' : ''}`;
-                    // Force card styles to ensure visibility
-                    card.style.display = 'flex';
-                    card.style.flexDirection = 'column';
-                    card.style.position = 'relative';
-                    card.style.minHeight = '150px';
-                    card.style.background = '#fff';
-                    card.style.border = '1px solid #ddd';
 
                     // Open lightbox on MAIN card click
                     card.onclick = () => openLightbox(item.id);
@@ -1078,8 +1071,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Create image wrapper
                     const imageWrap = document.createElement("div");
                     imageWrap.className = "card-image-wrap";
-                    imageWrap.style.height = '140px'; // Explicit height
-                    imageWrap.style.position = 'relative';
 
                     // Create actual media element
                     let mediaEl;
@@ -1195,10 +1186,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     const smallQrBtn = document.createElement("button");
                     smallQrBtn.className = "btn-copy-url-small";
-                    smallQrBtn.title = "📱 Scan QR Code on Mobile Phone";
+                    smallQrBtn.title = "Scan QR Code on Mobile Phone";
                     smallQrBtn.type = "button";
-                    smallQrBtn.style.marginRight = "4px";
-                    smallQrBtn.innerHTML = `📱`;
+                    smallQrBtn.innerHTML = `
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                            <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M20 20h-3v-3"></path>
+                        </svg>
+                    `;
                     smallQrBtn.onclick = (e) => {
                         e.stopPropagation();
                         showQrModal(item.src, item);

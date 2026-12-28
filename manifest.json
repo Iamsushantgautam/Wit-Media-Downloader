@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Media Downloader",
-    "version": "2.0",
+    "version": "1.0.0",
     "description": "Download images and videos from any website effortlessly. Includes advanced video detection.",
     "permissions": [
         "activeTab",
