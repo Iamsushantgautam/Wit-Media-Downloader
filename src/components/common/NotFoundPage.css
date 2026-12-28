@@ -1,0 +1,166 @@
+/* 404 Page Not Found — Wit Media Downloader */
+
+.notfound-page {
+  width: 100%;
+  min-height: calc(100vh - 68px - 280px);
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(56px, 8vw, 96px) var(--page-pad-x);
+  font-family: var(--font-family-primary);
+}
+
+.notfound-inner {
+  width: 100%;
+  max-width: 520px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.notfound-code {
+  font-family: var(--font-family-mono);
+  font-size: clamp(56px, 10vw, 96px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  color: var(--color-surface-strong);
+  margin: 0 0 16px;
+}
+
+.notfound-title {
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  margin: 0 0 12px;
+}
+
+.notfound-copy {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 0 0 28px;
+  max-width: 44ch;
+}
+
+.notfound-path {
+  display: inline-block;
+  font-family: var(--font-family-mono);
+  font-size: 13px;
+  color: var(--color-text-primary);
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+  padding: 2px 8px;
+  word-break: break-all;
+}
+
+.notfound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.notfound-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background-color 150ms var(--ease-standard), border-color 150ms var(--ease-standard), color 150ms var(--ease-standard), transform 120ms var(--ease-standard);
+}
+
+.notfound-btn:hover {
+  text-decoration: none;
+}
+
+.notfound-btn:active {
+  transform: scale(0.98);
+}
+
+.notfound-btn-primary {
+  background-color: var(--color-surface-strong);
+  color: #ffffff;
+  border-color: var(--color-surface-strong);
+}
+
+.notfound-btn-primary:hover {
+  background-color: var(--color-surface-strong-hover);
+  border-color: var(--color-surface-strong-hover);
+  color: #ffffff;
+}
+
+.notfound-btn-secondary {
+  background-color: #ffffff;
+  color: var(--color-text-primary);
+  border-color: var(--color-border-muted);
+}
+
+.notfound-btn-secondary:hover {
+  background-color: var(--color-surface-raised);
+  border-color: var(--color-text-muted);
+  color: var(--color-text-primary);
+}
+
+.notfound-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border-default);
+  width: 100%;
+}
+
+.notfound-link {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: color 150ms var(--ease-standard);
+}
+
+.notfound-link:hover {
+  color: var(--color-surface-strong);
+  text-decoration: none;
+}
+
+.notfound-page a:focus-visible,
+.notfound-page button:focus-visible {
+  outline: 2px solid var(--color-surface-strong);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notfound-btn,
+  .notfound-link {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .notfound-actions {
+    width: 100%;
+  }
+
+  .notfound-btn {
+    flex: 1 1 auto;
+  }
+}

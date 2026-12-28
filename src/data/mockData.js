@@ -1,216 +1,124 @@
-// Video Downloader Plus - Platform & Media Data
+// Wit Media Downloader — Verified Extension & Web Tool Data
+// Sourced directly from manifest.json (v2.0, Manifest V3), popup.html, and app extractors.
 
 export const EXTENSION_ZIP_URL = 'https://github.com/Iamsushantgautam/Wit-Media-Downloader/archive/refs/heads/main.zip';
 export const GITHUB_REPO_URL = 'https://github.com/Iamsushantgautam/Wit-Media-Downloader.git';
+export const WIT_TOOLS_URL = 'https://wittools.vercel.app/';
+
+export const EXTENSION_META = {
+  name: 'Wit Media Downloader',
+  brand: 'Wit Tools',
+  manifestName: 'Media Downloader',
+  version: '1.0.0',
+  manifestVersion: 3,
+  description: 'Download images and videos from any website effortlessly. Includes advanced video detection.',
+};
 
 export const PLATFORMS = [
   {
     id: 'pinterest',
     name: 'Pinterest',
     domain: 'pinterest.com',
-    icon: '📌',
-    badgeText: 'Pins & Idea Pins',
-    formats: ['Video Pins MP4', 'HD Images', 'GIF Pins', 'Cover Art'],
-    color: '#BD081C'
+    formats: ['Video Pins (MP4)', 'Original high-res images', 'GIF pins', 'Cover art'],
+    source: 'Extension + Web',
   },
   {
     id: 'dailymotion',
     name: 'Dailymotion',
     domain: 'dailymotion.com',
-    icon: '📺',
-    badgeText: '1080p HD Video',
-    formats: ['1080p Full HD MP4', '720p HD MP4', '480p SD MP4', 'Audio MP3'],
-    sampleUrl: 'https://www.dailymotion.com/video/x8x1234',
-    color: '#0066DC'
+    formats: ['HD MP4 streams (up to 1080p)', 'SD MP4', 'Audio track extraction'],
+    source: 'Extension + Web',
   },
   {
     id: 'm3u8-mp4',
-    name: 'M3U8 to MP4',
-    domain: 'hls-stream-converter',
-    icon: '🎞️',
-    badgeText: 'HLS Live Stream',
-    formats: ['AES-128 Decrypted MP4', 'fMP4 Segment Stitching', 'HLS Stream MP4', 'Audio Track'],
-    sampleUrl: 'https://example.com/live/stream.m3u8',
-    color: '#3867FF'
+    name: 'M3U8 / HLS',
+    domain: 'hls playlists (.m3u8)',
+    formats: ['MP4 remux via mux.js', 'AES-128 WebCrypto decrypt', 'fMP4 & TS segments'],
+    source: 'Extension + Web',
   },
   {
-    id: 'any-video',
-    name: 'Any Video',
-    domain: 'any-video',
-    icon: '📺',
-    badgeText: '1080p HD Video',
-    formats: ['1080p Full HD MP4', '720p HD MP4', '480p SD MP4', 'Audio MP3'],
-    color: '#FF9900'
-  }
+    id: 'page-media',
+    name: 'Web page assets',
+    domain: 'any website',
+    formats: ['JPG', 'PNG', 'WEBP', 'SVG', 'GIF', 'HTML5 <video>', 'CSS background', 'Meta tags'],
+    source: 'Extension popup',
+  },
 ];
 
-export const FEATURES = [
+export const MANIFEST_PERMISSIONS = [
   {
-    id: 'no-watermark',
-    icon: '✨',
-    title: 'No Watermarks',
-    description: 'Clean video downloads without unwanted logos or platform branding.'
+    name: 'activeTab',
+    desc: 'Reads media on the tab you open the extension popup from.',
   },
   {
-    id: '4k-support',
-    icon: '⚡',
-    title: '4K Ultra HD & 60FPS',
-    description: 'Preserve the highest original resolution up to 4K 2160p and smooth 60fps frame rates.'
+    name: 'scripting',
+    desc: 'Injects content.js to scan DOM layers for images, videos, and streams.',
   },
   {
-    id: 'mp3-converter',
-    icon: '🎧',
-    title: 'Instant Audio Extraction',
-    description: 'Convert any video directly to 320kbps high-fidelity MP3 or M4A audio files.'
+    name: 'downloads',
+    desc: 'Saves selected files, MP4s, and ZIP archives with readable page-title filenames.',
   },
   {
-    id: 'batch-download',
-    icon: '📦',
-    title: 'High Speed Processing',
-    description: 'Lightning-fast cloud extraction engines deliver downloads in seconds.'
+    name: 'storage',
+    desc: 'Remembers preferences such as popup light or OLED dark theme.',
   },
   {
-    id: 'extension-sync',
-    icon: '🧩',
-    title: 'Chrome Extension Included',
-    description: 'Download media directly from any website with one click using our browser extension.'
+    name: 'clipboardWrite',
+    desc: 'Copies direct media URLs from the lightbox preview.',
   },
   {
-    id: 'privacy-first',
-    icon: '🔒',
-    title: '100% Free & Secure',
-    description: 'No account required, no registration, and no personal data collection.'
-  }
-];
-
-export const EXTENSION_CHECKLIST = [
-  {
-    id: '8-layer-extraction',
-    icon: '🔍',
-    title: '8-Layer Whole-Page Media Extraction',
-    description: 'Deeply scans DOM layers, shadow roots, network streams, embedded iframes, video/audio elements, and background assets.',
-    badge: 'CORE ENGINE',
-    category: 'Extraction'
+    name: '<all_urls>',
+    desc: 'Allows detecting and fetching cross-origin media across pages you visit.',
   },
-  {
-    id: 'm3u8-hls-converter',
-    icon: '🎞️',
-    title: 'M3U8 HLS to MP4 Converter',
-    description: 'Stitches live stream segments with full support for AES-128 encrypted streams and fMP4 containers right inside Chrome.',
-    badge: 'AES-128 & fMP4',
-    category: 'Stream Conversion'
-  },
-  {
-    id: 'mp4-audio-extractor',
-    icon: '🎵',
-    title: 'MP4 to Audio Extractor',
-    description: 'Extracts loss-free 320kbps MP3 or M4A audio tracks from any video stream with single-click conversion.',
-    badge: 'HIGH BITRATE MP3',
-    category: 'Audio'
-  },
-  {
-    id: 'zip-bulk-downloader',
-    icon: '📦',
-    title: '1-Click ZIP Archive Bulk Downloader',
-    description: 'Bundles multiple discovered videos, audio tracks, and images into a single zip file for batch saving.',
-    badge: 'BULK ZIP',
-    category: 'Bulk Tools'
-  },
-  {
-    id: 'ai-category-filters',
-    icon: '🧠',
-    title: 'Smart AI Category Filters',
-    description: 'Intelligent media categorization instantly organizes assets into HD Wallpapers, Brand Logos, Photos, and Media.',
-    badge: 'AI POWERED',
-    category: 'Smart Organization'
-  },
-  {
-    id: 'original-title-naming',
-    icon: '🏷️',
-    title: 'Original Video Title Naming',
-    description: 'Automatically formats filenames using original page titles ({title}.{ext}) instead of unreadable random IDs.',
-    badge: '{title}.{ext}',
-    category: 'File Management'
-  },
-  {
-    id: 'image-format-converter',
-    icon: '🖼️',
-    title: 'Client-side Image Format Converter',
-    description: 'Transcode images on the fly between PNG, JPG, and WEBP formats without uploading data to external servers.',
-    badge: 'PNG / JPG / WEBP',
-    category: 'Image Tools'
-  },
-  {
-    id: 'qr-code-generator',
-    icon: '📱',
-    title: 'Mobile QR Code Generator',
-    description: 'Generates instant scannable QR codes with embedded direct download buttons for fast mobile phone transfer.',
-    badge: 'MOBILE SYNC',
-    category: 'Sharing'
-  },
-  {
-    id: 'oled-dark-mode',
-    icon: '🌙',
-    title: 'OLED Dark Mode Theme Toggle',
-    description: 'True pitch-black OLED dark mode theme designed for high-contrast visibility, zero eye strain, and power saving.',
-    badge: 'PITCH BLACK',
-    category: 'UI Theme'
-  },
-  {
-    id: 'ai-bg-remover',
-    icon: '✂️',
-    title: 'AI Background Remover with Navigation',
-    description: 'Remove image backgrounds automatically with seamless ← Back to Media navigation to return to your media list.',
-    badge: 'AI CUTOUT',
-    category: 'AI Utility'
-  },
-  {
-    id: 'loading-spinners-animations',
-    icon: '✨',
-    title: 'Interactive Loading Spinners & Success Animations',
-    description: 'Fluid micro-interactions, active extraction spinners, and satisfying completion state celebrations.',
-    badge: 'MICRO-INTERACTIONS',
-    category: 'UX Polish'
-  }
 ];
 
 export const HOW_IT_WORKS_STEPS = [
   {
     step: '01',
-    title: 'Copy Video Link',
-    description: 'Copy the URL of any video, reel, short, or audio track from your browser or mobile app.'
+    title: 'Download and extract the ZIP',
+    description: 'Get the Wit Media Downloader package from this page or GitHub and unzip it to a folder on your computer.',
   },
   {
     step: '02',
-    title: 'Paste into Downloader',
-    description: 'Paste the link into the search box above. Our smart system detects the platform automatically.'
+    title: 'Load unpacked in your browser',
+    description: 'Open chrome://extensions (or edge://extensions), enable Developer mode, click Load unpacked, and select the extracted folder.',
   },
   {
     step: '03',
-    title: 'Select Format & Download',
-    description: 'Choose your desired video resolution (4K, 1080p) or audio quality (MP3 320k) and click download.'
-  }
+    title: 'Scan any tab and save',
+    description: 'Open the popup on any webpage to filter Images or Videos, preview streams, convert formats, or download everything as a ZIP.',
+  },
 ];
 
 export const FAQS = [
   {
     id: 'faq-1',
-    question: 'Is Video Downloader Plus free to use?',
-    answer: 'Yes! Video Downloader Plus is 100% free with unlimited downloads. There are no registration forms, subscriptions, or hidden limits.'
+    question: 'Which browsers support Wit Media Downloader?',
+    answer: 'Wit Media Downloader uses Manifest V3 (v1.0.0) and runs as an unpacked extension in Chromium-based browsers including Google Chrome, Microsoft Edge, Brave, and Opera.',
   },
   {
     id: 'faq-2',
-    question: 'What video quality options are supported?',
-    answer: 'We support all available resolutions from the source video, including 4K (2160p), 2K (1440p), Full HD (1080p), HD (720p), SD (480p), as well as 60fps high frame rate streams.'
+    question: 'What media formats and sites are supported?',
+    answer: 'The extension detects standard page images (JPG, PNG, WEBP, SVG, GIF), HTML5 video tags, CSS background images, OpenGraph meta tags, and M3U8 HLS playlists. Both the extension and the web downloader also include dedicated support for Pinterest pins, Dailymotion videos, and M3U8 to MP4 conversion.',
   },
   {
     id: 'faq-3',
-    question: 'Can I extract MP3 audio from videos?',
-    answer: 'Absolutely. Every parsed link provides dedicated audio extraction options, allowing you to download crystal-clear MP3 files up to 320kbps.'
+    question: 'How does the M3U8 HLS to MP4 converter work?',
+    answer: 'Using mux.js and WebCrypto inside the extension, playlists are parsed, .ts and fMP4 segments are fetched, optional AES-128 encryption is decrypted, and the stream is remuxed into a playable MP4 file.',
   },
   {
     id: 'faq-4',
-    question: 'How do I install the Chrome Extension?',
-    answer: 'Click the "Download Extension ZIP" button anywhere on the page to download the ZIP file directly. Then unpack the folder and load it into chrome://extensions using Developer Mode.'
-  }
+    question: 'Does the Background Remover require an API key?',
+    answer: 'Yes. The BG Remover tab connects to Remove.bg using your own free API key configured inside popup.js before reloading the extension in Developer mode.',
+  },
+  {
+    id: 'faq-5',
+    question: 'Why does the extension ask for those permissions?',
+    answer: 'Only the permissions listed in manifest.json are requested: activeTab and scripting to scan the current tab, downloads to save files with page titles, storage for theme preferences, clipboardWrite for copying URLs, and host access to fetch page media.',
+  },
+  {
+    id: 'faq-6',
+    question: 'Is Wit Media Downloader free to use?',
+    answer: 'Yes. The extension and web downloader are free to use with no account or signup required. You can inspect the full source code on GitHub before loading it.',
+  },
 ];

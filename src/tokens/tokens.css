@@ -1,61 +1,66 @@
-/* Video Downloader Plus - Semantic Design Tokens */
+/* Wit Media Downloader — Semantic Design Tokens */
 
 :root {
   /* Typography Tokens */
   --font-family-primary: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-size-xs: 11px;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Typography Scale Tokens (8 discrete steps) */
+  --font-size-xs: 12px;
   --font-size-sm: 12px;
   --font-size-md: 14px;
   --font-size-lg: 16px;
   --font-size-xl: 18px;
   --font-size-2xl: 20px;
-  --font-size-3xl: 24px;
+  --font-size-3xl: 32px;
   --font-size-4xl: 36px;
-  
+
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
 
-  --line-height-tight: 1.2;
+  --line-height-tight: 1.15;
   --line-height-normal: 1.5;
   --line-height-base: 24px;
 
   /* Color Palette Tokens */
-  --color-text-primary: #0a0a0a;
-  --color-text-secondary: #737373;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
   --color-text-on-dark: #ffffff;
   --color-text-on-brand: #ffffff;
 
-  --color-surface-base: #000000;
+  --color-surface-base: #0f0f10;
   --color-surface-muted: #ffffff;
-  --color-surface-raised: #f5f5f5;
-  --color-surface-strong: #3867ff;
-  --color-surface-accent: #eff6ff;
+  --color-surface-raised: #f8fafc;
+  --color-surface-strong: #0866ff;
+  --color-surface-strong-hover: #0554d6;
+  --color-surface-accent: #eef4ff;
 
-  --color-border-default: #ededed;
-  --color-border-muted: #e5e5e5;
-  --color-border-strong: #dbeafe;
-  --color-border-brand: #3867ff;
+  --color-border-default: rgba(15, 23, 42, 0.08);
+  --color-border-muted: rgba(15, 23, 42, 0.14);
+  --color-border-strong: rgba(8, 102, 255, 0.24);
+  --color-border-brand: #0866ff;
 
   /* Status Colors */
-  --color-status-success: #16a34a;
+  --color-status-success: #15803d;
   --color-status-success-bg: #f0fdf4;
   --color-status-success-border: #bbf7d0;
-  --color-status-warning: #d97706;
+  --color-status-warning: #b45309;
   --color-status-warning-bg: #fffbeb;
-  --color-status-error: #dc2626;
+  --color-status-error: #b91c1c;
   --color-status-error-bg: #fef2f2;
   --color-status-error-border: #fecaca;
 
-  /* Spacing Tokens */
-  --space-1: 2px;
+  /* Spacing Tokens (4px scale) */
+  --space-1: 4px;
   --space-2: 4px;
   --space-3: 8px;
-  --space-4: 8.64px;
-  --space-5: 10px;
+  --space-4: 8px;
+  --space-5: 12px;
   --space-6: 12px;
-  --space-7: 12.96px;
+  --space-7: 16px;
   --space-8: 16px;
   --space-10: 20px;
   --space-12: 24px;
@@ -64,6 +69,10 @@
   --space-24: 48px;
   --space-32: 64px;
 
+  /* Global Page Edge Spacing (consistent left/right margin from viewport edges) */
+  --page-pad-x: clamp(24px, 7vw, 128px);
+  --section-pad-y: clamp(32px, 4vw, 48px);
+
   /* Radius Tokens */
   --radius-xs: 6px;
   --radius-sm: 8px;
@@ -71,13 +80,16 @@
   --radius-lg: 16px;
   --radius-xl: 9999px;
 
-  /* Strict User Requirement: NO Shadows & NO Hover Effects */
+  /* Subtle SaaS Elevation */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 16px 40px rgba(15, 23, 42, 0.08);
   --shadow-none: none;
   --shadow-focus: 0 0 0 2px #ffffff, 0 0 0 4px var(--color-surface-strong);
 
   /* Motion Tokens */
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-duration-instant: 150ms;
-  --motion-duration-fast: 300ms;
-  --motion-duration-normal: 500ms;
+  --motion-duration-fast: 240ms;
+  --motion-duration-normal: 420ms;
 }
-

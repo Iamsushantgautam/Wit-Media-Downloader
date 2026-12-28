@@ -1,188 +1,195 @@
-import React from 'react';
-import { GITHUB_REPO_URL } from '../../data/mockData';
-import { triggerZipDownload } from '../../utils/zipDownloader';
+import React, { useEffect, useState } from 'react';
+import { WIT_TOOLS_URL } from '../../data/mockData';
+import { fetchFounderData, extractSocialLinks } from '../../utils/founderApi';
+import {
+  IconGitHub,
+  IconLinkedIn,
+  IconInstagram,
+  IconExternalLink,
+} from '../founder/FounderIcons';
+import './Footer.css';
 
-/**
- * Footer Component - Video Downloader Plus
- * Tokenized footer with platform quick links, legal disclaimer, and WCAG status.
- */
-export function Footer() {
+const NAVIGATION_LINKS = [
+  { label: 'Features', href: '#features' },
+  { label: 'How it works', href: '#how-it-works' },
+  { label: 'Supported media', href: '#supported-media' },
+  { label: 'M3U8 converter', href: '#m3u8-converter' },
+  { label: 'FAQ', href: '#faq' },
+];
+
+const COMPANY_LINKS = [
+  { label: 'Wit Tools', href: WIT_TOOLS_URL, external: true },
+  { label: 'Founder', href: '/founder', external: false },
+  { label: 'Contact', href: '/contact', external: false },
+];
+
+const LEGAL_LINKS = [
+  { label: 'Privacy policy', href: '/privacy' },
+  { label: 'Terms and conditions', href: '/terms' },
+];
+
+function SocialIcon({ linkKey }) {
+  if (linkKey === 'github') return <IconGitHub />;
+  if (linkKey === 'linkedin') return <IconLinkedIn />;
+  if (linkKey === 'instagram') return <IconInstagram />;
+  return <IconExternalLink />;
+}
+
+export function Footer({ onNavigate }) {
+  const [socialLinks, setSocialLinks] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchFounderData()
+      .then((payload) => {
+        if (!active) return;
+        setSocialLinks(extractSocialLinks(payload?.data?.profile));
+      })
+      .catch(() => {
+        if (!active) return;
+        setSocialLinks([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleLinkClick = (e, target) => {
+    if (onNavigate) {
+      e.preventDefault();
+      onNavigate(target);
+    }
+  };
+
   return (
-    <footer
-      style={{
-        backgroundColor: 'var(--color-surface-base)',
-        color: 'var(--color-text-on-dark)',
-        padding: 'var(--space-20) 0 var(--space-12)',
-        marginTop: 'auto',
-        borderTop: '1px solid #1f1f1f',
-      }}
-    >
-      <div className="container">
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: 'var(--space-16)',
-            marginBottom: 'var(--space-16)',
-          }}
-        >
-          {/* Brand Bio */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
+    <footer className="site-footer">
+      <div className="footer-inner">
+        <div className="footer-grid">
+          <div className="footer-brand-col">
+            <a
+              href="/"
+              className="footer-brand-link"
+              onClick={(e) => handleLinkClick(e, '/')}
+            >
               <img
                 src="/icons.svg"
-                alt="Wit Media Downloader Logo"
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  objectFit: 'contain',
-                  borderRadius: 'var(--radius-xs)',
-                }}
+                alt="Wit Media Downloader"
+                className="footer-logo"
               />
-              <span style={{ fontSize: 'var(--font-size-xl)', fontWeight: 'var(--font-weight-bold)' }}>
-                Video Downloader Plus
-              </span>
-            </div>
-            <p style={{ color: '#a3a3a3', fontSize: 'var(--font-size-md)', lineHeight: '1.6' }}>
-              The high-performance media downloader tool. Extract, stitch, and convert videos and audio from Pinterest, Dailymotion, and M3U8 HLS streams seamlessly.
+              <span className="footer-brand-name">Wit Media Downloader</span>
+            </a>
+            <p className="footer-brand-by">
+              A{' '}
+              <a
+                href={WIT_TOOLS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-inline-link"
+              >
+                Wit Tools
+              </a>{' '}
+              product
             </p>
+            <p className="footer-tagline">
+              Extract and download video and audio from Pinterest, Dailymotion, and M3U8 HLS streams on the web or with the Chrome extension.
+            </p>
+            {socialLinks.length > 0 && (
+              <nav className="footer-socials" aria-label="Social media">
+                {socialLinks.map((item) => (
+                  <a
+                    key={item.key}
+                    href={item.url}
+                    className="footer-social-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <SocialIcon linkKey={item.key} />
+                    <span>{item.label}</span>
+                  </a>
+                ))}
+              </nav>
+            )}
           </div>
 
-          {/* Supported Sites */}
-          <div>
-            <h4 style={{ color: '#ffffff', marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-lg)' }}>
-              Popular Downloader Tools
-            </h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-              {['Pinterest Video Pin Saver', 'Pinterest Image Downloader', 'Dailymotion HD Video Downloader', 'Dailymotion MP3 Extractor', 'M3U8 HLS to MP4 Converter', 'AES-128 Stream Decryptor'].map((item) => (
-                <li key={item}>
-                  <a href="#downloader" style={{ color: '#a3a3a3', fontSize: 'var(--font-size-md)', textDecoration: 'none' }}>
-                    {item}
+          <div className="footer-col">
+            <h2 className="footer-heading">Navigation</h2>
+            <ul className="footer-list">
+              {NAVIGATION_LINKS.map((item) => (
+                <li key={item.href}>
+                  <a
+                    href={item.href}
+                    className="footer-link"
+                    onClick={(e) => handleLinkClick(e, item.href)}
+                  >
+                    {item.label}
                   </a>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Product & Extension */}
-          <div>
-            <h4 style={{ color: '#ffffff', marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-lg)' }}>
-              Extension & Resources
-            </h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => triggerZipDownload()}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#22c55e',
-                    fontSize: 'var(--font-size-md)',
-                    fontWeight: 'bold',
-                    cursor: 'pointer',
-                    padding: 0,
-                    textAlign: 'left',
-                  }}
-                >
-                  Download Extension (ZIP)
-                </button>
-              </li>
-              <li>
-                <a href="#chrome-extension" style={{ color: '#a3a3a3', fontSize: 'var(--font-size-md)', textDecoration: 'none' }}>
-                  Chrome Extension Guide
-                </a>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => window.open(GITHUB_REPO_URL, '_blank')}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#a3a3a3',
-                    fontSize: 'var(--font-size-md)',
-                    cursor: 'pointer',
-                    padding: 0,
-                    textAlign: 'left',
-                  }}
-                >
-                  GitHub Repository
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => window.open(GITHUB_REPO_URL, '_blank')}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#a3a3a3',
-                    fontSize: 'var(--font-size-md)',
-                    cursor: 'pointer',
-                    padding: 0,
-                    textAlign: 'left',
-                  }}
-                >
-                  API Documentation
-                </button>
-              </li>
-              <li>
-                <a href="#" style={{ color: '#a3a3a3', fontSize: 'var(--font-size-md)', textDecoration: 'none' }}>
-                  System Status
-                </a>
-              </li>
+          <div className="footer-col">
+            <h2 className="footer-heading">Company</h2>
+            <ul className="footer-list">
+              {COMPANY_LINKS.map((item) => (
+                <li key={item.href}>
+                  {item.external ? (
+                    <a
+                      href={item.href}
+                      className="footer-link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {item.label}
+                    </a>
+                  ) : (
+                    <a
+                      href={item.href}
+                      className="footer-link"
+                      onClick={(e) => handleLinkClick(e, item.href)}
+                    >
+                      {item.label}
+                    </a>
+                  )}
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Legal & Standards */}
-          <div>
-            <h4 style={{ color: '#ffffff', marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-lg)' }}>
-              Standards & Legal
-            </h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-              <span style={{ color: '#a3a3a3', fontSize: 'var(--font-size-sm)' }}>
-                Target: WCAG 2.2 AA Compliant
-              </span>
-              <span style={{ color: '#a3a3a3', fontSize: 'var(--font-size-sm)' }}>
-                Zero Shadow & Zero Hover Tokens
-              </span>
-              <span style={{ color: '#a3a3a3', fontSize: 'var(--font-size-sm)' }}>
-                Instrument Sans Typography
-              </span>
-              <p style={{ color: '#737373', fontSize: 'var(--font-size-xs)', marginTop: 'var(--space-2)' }}>
-                Disclaimer: Video Downloader Plus does not host copyrighted media. Users are responsible for complying with content licenses.
-              </p>
-            </div>
+          <div className="footer-col">
+            <h2 className="footer-heading">Legal</h2>
+            <ul className="footer-list">
+              {LEGAL_LINKS.map((item) => (
+                <li key={item.href}>
+                  <a
+                    href={item.href}
+                    className="footer-link"
+                    onClick={(e) => handleLinkClick(e, item.href)}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
-        {/* Bottom copyright bar */}
-        <div
-          style={{
-            borderTop: '1px solid #262626',
-            paddingTop: 'var(--space-8)',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-          }}
-        >
-          <span style={{ color: '#737373', fontSize: 'var(--font-size-sm)' }}>
-            © {new Date().getFullYear()} Video Downloader Plus (Wit-Media-Downloader). All rights reserved.
-          </span>
-          <div style={{ display: 'flex', gap: 'var(--space-6)' }}>
-            <a href="#" style={{ color: '#737373', fontSize: 'var(--font-size-sm)', textDecoration: 'none' }}>
-              Privacy Policy
-            </a>
-            <a href="#" style={{ color: '#737373', fontSize: 'var(--font-size-sm)', textDecoration: 'none' }}>
-              Terms of Service
-            </a>
-            <a href="#" style={{ color: '#737373', fontSize: 'var(--font-size-sm)', textDecoration: 'none' }}>
-              Contact Support
-            </a>
-          </div>
+        <div className="footer-bottom">
+          <p className="footer-copy">
+            © {new Date().getFullYear()} Wit Media Downloader · A{' '}
+            <a
+              href={WIT_TOOLS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-inline-link"
+            >
+              Wit Tools
+            </a>{' '}
+            product
+          </p>
+          <p className="footer-note">
+            No copyrighted media is hosted on this site
+          </p>
         </div>
       </div>
     </footer>

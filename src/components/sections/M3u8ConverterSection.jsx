@@ -2,6 +2,8 @@ import React, { useState, useRef } from 'react';
 import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
+import { ZipDownloadButton } from '../common/ZipDownloadButton';
+import { SelectDropdown } from '../common/SelectDropdown';
 import { M3u8Icon, BoltIcon, CheckIcon } from '../common/PlatformIcons';
 import { convertM3u8ToMp4 } from '../../utils/m3u8Converter';
 import { EXTENSION_ZIP_URL } from '../../data/mockData';
@@ -105,16 +107,16 @@ export function M3u8ConverterSection() {
   };
 
   return (
-    <section id="m3u8-converter" className="section">
+    <section id="m3u8-converter" className="section-alt">
       <div className="container">
         {/* Section Header */}
-        <div style={{ textAlign: 'center', marginBottom: 'var(--space-12)' }}>
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
             <Badge variant="brand" size="sm">
-              LOCAL CLIENT-SIDE ENGINE
+              Local client-side engine
             </Badge>
             <Badge variant="success" size="sm">
-              AES-128 & fMP4 READY
+              AES-128 &amp; fMP4 ready
             </Badge>
           </div>
           <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-3)' }}>
@@ -141,42 +143,16 @@ export function M3u8ConverterSection() {
             <button
               type="button"
               onClick={() => setActiveTab('upload')}
-              style={{
-                backgroundColor: activeTab === 'upload' ? 'var(--color-surface-strong)' : 'var(--color-surface-raised)',
-                color: activeTab === 'upload' ? '#ffffff' : 'var(--color-text-primary)',
-                border: '1px solid var(--color-border-default)',
-                padding: 'var(--space-3) var(--space-6)',
-                borderRadius: 'var(--radius-xs)',
-                fontSize: 'var(--font-size-md)',
-                fontWeight: 'var(--font-weight-medium)',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 'var(--space-2)',
-              }}
+              className={`vdp-button vdp-button-md ${activeTab === 'upload' ? 'vdp-button-primary' : 'vdp-button-outline'}`}
             >
-              <span>📁</span>
               <span>Upload .m3u8 Video File</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('url')}
-              style={{
-                backgroundColor: activeTab === 'url' ? 'var(--color-surface-strong)' : 'var(--color-surface-raised)',
-                color: activeTab === 'url' ? '#ffffff' : 'var(--color-text-primary)',
-                border: '1px solid var(--color-border-default)',
-                padding: 'var(--space-3) var(--space-6)',
-                borderRadius: 'var(--radius-xs)',
-                fontSize: 'var(--font-size-md)',
-                fontWeight: 'var(--font-weight-medium)',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 'var(--space-2)',
-              }}
+              className={`vdp-button vdp-button-md ${activeTab === 'url' ? 'vdp-button-primary' : 'vdp-button-outline'}`}
             >
-              <span>🔗</span>
               <span>Paste M3U8 Stream URL</span>
             </button>
           </div>
@@ -312,36 +288,29 @@ export function M3u8ConverterSection() {
             {/* Resolution Option */}
             <div>
               <label
+                htmlFor="m3u8-quality-select"
                 style={{
                   fontSize: 'var(--font-size-xs)',
-                  fontWeight: 'bold',
+                  fontWeight: 500,
                   color: 'var(--color-text-secondary)',
                   display: 'block',
                   marginBottom: 'var(--space-2)',
                 }}
               >
-                OUTPUT RESOLUTION & QUALITY:
+                Output resolution &amp; quality
               </label>
-              <select
+              <SelectDropdown
+                id="m3u8-quality-select"
+                ariaLabel="Output resolution and quality"
                 value={quality}
-                onChange={(e) => setQuality(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: 'var(--space-3) var(--space-4)',
-                  borderRadius: 'var(--radius-xs)',
-                  border: '1px solid var(--color-border-default)',
-                  backgroundColor: 'var(--color-surface-muted)',
-                  color: 'var(--color-text-primary)',
-                  fontSize: 'var(--font-size-md)',
-                  fontWeight: 'var(--font-weight-medium)',
-                  outline: 'none',
-                }}
-              >
-                <option value="1080p">1080p Full HD (Original Quality)</option>
-                <option value="720p">720p HD (Balanced Speed)</option>
-                <option value="480p">480p SD (Small File Size)</option>
-                <option value="mp3">Extract Audio Only (MP3 320k)</option>
-              </select>
+                onChange={setQuality}
+                options={[
+                  { value: '1080p', label: '1080p Full HD (Original Quality)' },
+                  { value: '720p', label: '720p HD (Balanced Speed)' },
+                  { value: '480p', label: '480p SD (Small File Size)' },
+                  { value: 'mp3', label: 'Extract Audio Only (MP3 320k)' },
+                ]}
+              />
             </div>
 
             {/* AES-128 Option */}
@@ -349,13 +318,13 @@ export function M3u8ConverterSection() {
               <label
                 style={{
                   fontSize: 'var(--font-size-xs)',
-                  fontWeight: 'bold',
+                  fontWeight: 500,
                   color: 'var(--color-text-secondary)',
                   display: 'block',
                   marginBottom: 'var(--space-2)',
                 }}
               >
-                STREAM ENCRYPTION:
+                Stream encryption
               </label>
               <label
                 style={{

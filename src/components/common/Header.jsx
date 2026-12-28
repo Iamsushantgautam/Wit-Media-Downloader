@@ -1,29 +1,35 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from './Button';
 import { ZipDownloadButton } from './ZipDownloadButton';
 import './Header.css';
 
-/**
- * Header / Navbar Component - Wit Media Downloader
- * Responsive navigation header with slide-in off-canvas mobile sidebar drawer and CTA.
- */
-export function Header({ onExtensionClick, onNavClick }) {
+export function Header({ onExtensionClick, onNavClick, onNavigate, currentPath = '/' }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const isHeroOverlay = currentPath === '/' || currentPath === '/founder';
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 12);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [currentPath]);
 
   const navLinks = [
-    { label: 'M3U8 Converter', href: '#m3u8-converter' },
-    { label: 'How It Works', href: '#how-it-works' },
     { label: 'Features', href: '#features' },
-    { label: 'Extension', href: '#chrome-extension' },
+    { label: 'How It Works', href: '#how-it-works' },
+    { label: 'Supported Media', href: '#supported-media' },
     { label: 'FAQ', href: '#faq' },
+    { label: 'Founder', href: '/founder' },
   ];
 
-  // Prevent background scrolling when mobile sidebar drawer is open
   useEffect(() => {
     if (isSidebarOpen) {
       document.body.style.overflow = 'hidden';
     } else {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = '';
     }
 
     const handleKeyDown = (e) => {
@@ -34,7 +40,7 @@ export function Header({ onExtensionClick, onNavClick }) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isSidebarOpen]);
@@ -43,9 +49,14 @@ export function Header({ onExtensionClick, onNavClick }) {
     if (e) e.preventDefault();
     setIsSidebarOpen(false);
 
+    if (onNavigate) {
+      onNavigate(href);
+      return;
+    }
+
     if (onNavClick) {
       onNavClick(href);
-    } else {
+    } else if (href.startsWith('#')) {
       const target = document.querySelector(href);
       if (target) {
         target.scrollIntoView({ behavior: 'smooth' });
@@ -61,61 +72,56 @@ export function Header({ onExtensionClick, onNavClick }) {
   };
 
   return (
-    <header className="site-header">
+    <header
+      className={`site-header${isHeroOverlay ? ' is-hero-overlay' : ''}${
+        isScrolled ? ' is-scrolled' : ''
+      }`}
+    >
       <div className="container header-container">
-        {/* Brand Logo & Name */}
         <a
-          href="#"
-          onClick={(e) => handleNav(e, '#downloader')}
+          href="/"
+          onClick={(e) => handleNav(e, '/')}
           aria-label="Wit Media Downloader Home"
           className="header-brand"
         >
           <img
             src="/icons.svg"
-            alt="Wit Media Downloader Logo"
+            alt=""
             className="brand-logo-img"
           />
           <div className="brand-text-container">
-            <span className="brand-title">
-              Wit Media <span className="brand-highlight">Downloader</span>
-              <span className="brand-version-badge">v2.4</span>
-            </span>
-            <span className="brand-subtitle">
-              wit-media-downloader v2.4
-            </span>
+            <span className="brand-title">Wit Media Downloader</span>
           </div>
         </a>
 
-        {/* Desktop Navigation Links */}
         <nav aria-label="Main Navigation" className="desktop-nav">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="desktop-nav-link"
-              onClick={(e) => handleNav(e, link.href)}
-            >
-              {link.label}
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const isActive = link.href === currentPath;
+            return (
+              <a
+                key={link.label}
+                href={link.href}
+                className={`desktop-nav-link${isActive ? ' is-active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={(e) => handleNav(e, link.href)}
+              >
+                {link.label}
+              </a>
+            );
+          })}
         </nav>
 
-        {/* Action Button & Mobile Hamburger Toggle */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-          <div className="desktop-action" style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <ZipDownloadButton size="sm">
-              Download ZIP
-            </ZipDownloadButton>
-            <Button
-              variant="outline"
-              size="sm"
+        <div className="header-right">
+          <div className="desktop-action">
+            <button
+              type="button"
+              className="header-cta"
               onClick={handleExtensionClick}
             >
-              Guide
-            </Button>
+              Add to Chrome
+            </button>
           </div>
 
-          {/* Mobile Sidebar Hamburger Button */}
           <button
             type="button"
             className="mobile-toggle-btn"
@@ -125,14 +131,15 @@ export function Header({ onExtensionClick, onNavClick }) {
             aria-label="Toggle navigation menu"
           >
             <svg
-              width="24"
-              height="24"
+              width="20"
+              height="20"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.2"
+              strokeWidth="1.75"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden="true"
             >
               <line x1="3" y1="6" x2="21" y2="6" />
               <line x1="3" y1="12" x2="21" y2="12" />
@@ -142,41 +149,36 @@ export function Header({ onExtensionClick, onNavClick }) {
         </div>
       </div>
 
-      {/* Off-Canvas Mobile Sidebar Drawer */}
       {isSidebarOpen && (
         <>
-          {/* Backdrop Blur Overlay */}
           <div
             className="sidebar-backdrop"
             onClick={() => setIsSidebarOpen(false)}
             aria-hidden="true"
           />
 
-          {/* Sliding Floating Drawer Panel */}
           <aside
             id="mobile-sidebar"
             className="sidebar-drawer"
             aria-label="Mobile Navigation Menu"
           >
-            {/* Drawer Top Header Bar */}
             <div className="sidebar-header">
               <a
-                href="#"
-                onClick={(e) => handleNav(e, '#downloader')}
+                href="/"
+                onClick={(e) => handleNav(e, '/')}
                 className="sidebar-brand"
               >
                 <img
                   src="/icons.svg"
-                  alt="Wit Media Downloader Logo"
+                  alt=""
                   className="drawer-brand-logo-img"
                 />
                 <div className="drawer-brand-text">
                   <span className="drawer-brand-title">Wit Media Downloader</span>
-                  <span className="drawer-brand-subtitle">v2.4 Extension Suite</span>
+                  <span className="drawer-brand-subtitle">by Wit Tools · v1.0.0</span>
                 </div>
               </a>
 
-              {/* Close Button */}
               <button
                 type="button"
                 className="sidebar-close-btn"
@@ -189,9 +191,10 @@ export function Header({ onExtensionClick, onNavClick }) {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.5"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                  aria-hidden="true"
                 >
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
@@ -199,31 +202,31 @@ export function Header({ onExtensionClick, onNavClick }) {
               </button>
             </div>
 
-            {/* Extension Action Card */}
             <div className="drawer-extension-card">
               <ZipDownloadButton fullWidth size="md">
-                Download Extension ZIP
+                Add to Chrome (ZIP)
               </ZipDownloadButton>
-              <span className="drawer-extension-info" style={{ marginTop: 'var(--space-2)', display: 'block' }}>
-                Wit Media Downloader · v2.4 Release Package
+              <span className="drawer-extension-info">
+                Load unpacked via chrome://extensions
               </span>
             </div>
 
-            {/* Sidebar Navigation Items */}
             <nav className="sidebar-nav-list" aria-label="Mobile Menu Links">
-              {navLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  className="sidebar-nav-item"
-                  onClick={(e) => handleNav(e, link.href)}
-                >
-                  <div className="sidebar-nav-item-content">
+              {navLinks.map((link) => {
+                const isActive = link.href === currentPath;
+                return (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    className={`sidebar-nav-item${isActive ? ' is-active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={(e) => handleNav(e, link.href)}
+                  >
                     <span>{link.label}</span>
-                  </div>
-                  <span className="sidebar-nav-arrow">›</span>
-                </a>
-              ))}
+                    <span className="sidebar-nav-arrow">›</span>
+                  </a>
+                );
+              })}
             </nav>
           </aside>
         </>
